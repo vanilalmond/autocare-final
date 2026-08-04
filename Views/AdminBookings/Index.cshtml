@@ -1,0 +1,274 @@
+@*
+    Page purpose:
+    Displays the main admin bookings list, filters, paging controls, and navigation actions.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminBookings.AdminBookingsListViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model AutoCare.ViewModels.AdminBookings.AdminBookingsListViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Booking Management";
+
+    // Purpose: Computes status badge class so repeated display rules remain consistent.
+    string StatusBadgeClass(BookingStatus status) => status switch
+    {
+        BookingStatus.Pending => "text-bg-warning",
+        BookingStatus.Confirmed => "text-bg-primary",
+        BookingStatus.Assigned => "text-bg-info",
+        BookingStatus.InProgress => "text-bg-info",
+        BookingStatus.Completed => "text-bg-success",
+        BookingStatus.Rejected => "text-bg-danger",
+        BookingStatus.Cancelled => "text-bg-secondary",
+        _ => "text-bg-secondary"
+    };
+
+    // Purpose: Computes filter url so repeated display rules remain consistent.
+    string FilterUrl(BookingStatus? status, int pageIndex = 1)
+    {
+        return Url.Action(
+            "Index",
+            new { status, pageNumber = pageIndex }
+        ) ?? "#";
+    }
+
+    // Prepare the pending on page value used by later page sections.
+    var pendingOnPage = Model.Bookings.Count(
+        booking => booking.Status == BookingStatus.Pending
+    );
+
+    // Prepare the active on page value used by later page sections.
+    var activeOnPage = Model.Bookings.Count(booking =>
+        booking.Status == BookingStatus.Confirmed ||
+        booking.Status == BookingStatus.Assigned ||
+        booking.Status == BookingStatus.InProgress
+    );
+}
+
+<section class="dashboard-header">
+    @* Begin the main page content rendered inside the shared AutoCare layout. *@
+    <div class="container py-5">
+        <span class="dashboard-label">ADMIN PORTAL</span>
+        <h1 class="mt-2">Booking Management</h1>
+        <p class="mb-0">
+            Confirm, reject, and assign service bookings to eligible mechanics.
+        </p>
+    </div>
+</section>
+
+<div class="container py-5">
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="page-toolbar">
+        <div class="page-toolbar-copy">
+            <h2 class="h3">Booking Queue</h2>
+            <p>@Model.TotalCount booking(s) match the selected status filter.</p>
+        </div>
+
+        <div class="status-filter" aria-label="Booking status filters">
+            <a href="@FilterUrl(null)"
+               class="btn btn-sm @(Model.SelectedStatus is null ? "btn-primary" : "btn-outline-primary")"
+               aria-current="@(Model.SelectedStatus is null ? "page" : null)">
+                All
+            </a>
+            <a href="@FilterUrl(BookingStatus.Pending)"
+               class="btn btn-sm @(Model.SelectedStatus == BookingStatus.Pending ? "btn-primary" : "btn-outline-primary")"
+               aria-current="@(Model.SelectedStatus == BookingStatus.Pending ? "page" : null)">
+                Pending
+            </a>
+            <a href="@FilterUrl(BookingStatus.Confirmed)"
+               class="btn btn-sm @(Model.SelectedStatus == BookingStatus.Confirmed ? "btn-primary" : "btn-outline-primary")"
+               aria-current="@(Model.SelectedStatus == BookingStatus.Confirmed ? "page" : null)">
+                Confirmed
+            </a>
+            <a href="@FilterUrl(BookingStatus.Assigned)"
+               class="btn btn-sm @(Model.SelectedStatus == BookingStatus.Assigned ? "btn-primary" : "btn-outline-primary")"
+               aria-current="@(Model.SelectedStatus == BookingStatus.Assigned ? "page" : null)">
+                Assigned
+            </a>
+            <a href="@FilterUrl(BookingStatus.InProgress)"
+               class="btn btn-sm @(Model.SelectedStatus == BookingStatus.InProgress ? "btn-primary" : "btn-outline-primary")"
+               aria-current="@(Model.SelectedStatus == BookingStatus.InProgress ? "page" : null)">
+                In Progress
+            </a>
+            <a href="@FilterUrl(BookingStatus.Completed)"
+               class="btn btn-sm @(Model.SelectedStatus == BookingStatus.Completed ? "btn-primary" : "btn-outline-primary")"
+               aria-current="@(Model.SelectedStatus == BookingStatus.Completed ? "page" : null)">
+                Completed
+            </a>
+        </div>
+    </div>
+
+    <div class="summary-grid mb-4">
+        <div class="summary-tile">
+            <span class="summary-tile-label">Matching Bookings</span>
+            <span class="summary-tile-value">@Model.TotalCount</span>
+        </div>
+        <div class="summary-tile">
+            <span class="summary-tile-label">Pending on This Page</span>
+            <span class="summary-tile-value">@pendingOnPage</span>
+        </div>
+        <div class="summary-tile">
+            <span class="summary-tile-label">Active on This Page</span>
+            <span class="summary-tile-value">@activeOnPage</span>
+        </div>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (!Model.Bookings.Any())
+    {
+        <div class="content-card empty-state">
+            <div class="dashboard-card-icon">📋</div>
+            <h2 class="h4">No bookings found</h2>
+            <p class="text-muted mb-0">No booking records match the current filter.</p>
+        </div>
+    }
+    else
+    {
+        <div class="content-card">
+            <div class="content-card-header">
+                <h2 class="h5">Booking Records</h2>
+                <p>Open a booking to confirm, reject, or assign a mechanic.</p>
+            </div>
+
+            <div class="table-responsive">
+                @* Present the supplied records in a structured table for scanning and comparison. *@
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Customer / Vehicle</th>
+                            <th>Service Centre</th>
+                            <th>Appointment</th>
+                            <th>Status</th>
+                            <th>Mechanic</th>
+                            <th class="text-end"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @* Render one interface item for each record supplied by the controller. *@
+                        @foreach (var booking in Model.Bookings)
+                        {
+                            var pendingRescheduleRequest = booking.RescheduleRequests
+                                .Where(request =>
+                                    request.Status ==
+                                    BookingRescheduleRequestStatus.Pending
+                                )
+                                .OrderByDescending(request => request.UpdatedAt)
+                                .ThenByDescending(request => request.CreatedAt)
+                                .FirstOrDefault();
+
+                            var appointment =
+                                pendingRescheduleRequest?.RequestedAppointmentAt ??
+                                booking.ScheduledAppointmentAt ??
+                                booking.RequestedAppointmentAt;
+
+                            <tr>
+                                <td>
+                                    <span class="data-row-title">@booking.BookingReference</span>
+                                    <span class="data-row-subtitle">
+                                        Created @booking.CreatedAt.ToAutoCareTime().ToString("dd MMM yyyy")
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="data-row-title">
+                                        @(booking.CustomerUser?.FullName ?? "Customer")
+                                    </span>
+                                    <span class="data-row-subtitle">
+                                        @(booking.Vehicle?.RegistrationNumber ?? "Vehicle")
+                                    </span>
+                                </td>
+                                <td>
+                                    @(booking.ServiceCentre?.Name ?? "No centre selected")
+                                </td>
+                                <td>
+                                    @appointment.ToAutoCareTime().ToString("dd MMM yyyy")
+                                    <span class="data-row-subtitle">
+                                        @appointment.ToAutoCareTime().ToString("hh:mm tt")
+                                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                        @if (pendingRescheduleRequest is not null)
+                                        {
+                                            <span class="d-block text-warning-emphasis">
+                                                Latest pending reschedule
+                                            </span>
+                                        }
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge @StatusBadgeClass(booking.Status)">
+                                        @booking.Status
+                                    </span>
+                                </td>
+                                <td>
+                                    @(booking.Assignment?.MechanicUser?.FullName ?? "Not assigned")
+                                </td>
+                                <td class="text-end list-action-cell">
+                                    <a asp-action="Details"
+                                       asp-route-bookingId="@booking.BookingId"
+                                       class="btn btn-outline-primary btn-sm">
+                                        Manage
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (Model.TotalPages > 1)
+        {
+            @* Provide navigation controls for moving between related records or result pages. *@
+            <nav class="mt-4" aria-label="Bookings pages">
+                <ul class="pagination">
+                    <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="@FilterUrl(Model.SelectedStatus, Model.PageNumber - 1)">
+                            Previous
+                        </a>
+                    </li>
+
+                    @for (var pageIndex = 1; pageIndex <= Model.TotalPages; pageIndex++)
+                    {
+                        <li class="page-item @(pageIndex == Model.PageNumber ? "active" : "")">
+                            <a class="page-link" href="@FilterUrl(Model.SelectedStatus, pageIndex)">
+                                @pageIndex
+                            </a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" href="@FilterUrl(Model.SelectedStatus, Model.PageNumber + 1)">
+                            Next
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    }
+</div>

@@ -1,0 +1,37 @@
+# Build and IDE output
+bin/
+obj/
+.vs/
+
+# Visual Studio user settings and local deployment backups
+*.user
+*.suo
+*.bak
+*.bak-*
+*.backup
+
+# Local secrets and environment files
+appsettings.Local.json
+appsettings.*.local.json
+appsettings.S3.json
+appsettings.Production.json
+.env
+.env.*
+secrets.json
+*.secrets.json
+DeploymentTemplates/autocare.env
+
+# Certificates and private keys
+*.pfx
+*.p12
+*.pem
+*.key
+
+# Local AWS and deployment artifacts
+.aws/
+aws-credentials.json
+publish/
+
+# OS files
+.DS_Store
+Thumbs.db

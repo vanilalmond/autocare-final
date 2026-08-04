@@ -1,0 +1,609 @@
+@*
+    Page purpose:
+    Displays the main manager reports list, filters, paging controls, and navigation actions.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.ManagerReports.ManagerOperationalReportsViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.ManagerReports.ManagerOperationalReportsViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Operational Reports";
+
+    // Purpose: Computes page url so repeated display rules remain consistent.
+    string PageUrl(int pageIndex)
+    {
+        return Url.Action(
+            "Index",
+            new
+            {
+                startDate = Model.Filters.StartDate?.ToString("yyyy-MM-dd"),
+                endDate = Model.Filters.EndDate?.ToString("yyyy-MM-dd"),
+                status = Model.Filters.Status,
+                serviceCentreId = Model.Filters.ServiceCentreId,
+                mechanicUserId = Model.Filters.MechanicUserId,
+                pageNumber = pageIndex
+            }
+        ) ?? "#";
+    }
+
+    // Purpose: Computes export url so repeated display rules remain consistent.
+    string ExportUrl()
+    {
+        return Url.Action(
+            "ExportCsv",
+            new
+            {
+                startDate = Model.Filters.StartDate?.ToString("yyyy-MM-dd"),
+                endDate = Model.Filters.EndDate?.ToString("yyyy-MM-dd"),
+                status = Model.Filters.Status,
+                serviceCentreId = Model.Filters.ServiceCentreId,
+                mechanicUserId = Model.Filters.MechanicUserId
+            }
+        ) ?? "#";
+    }
+}
+
+<section class="dashboard-header">
+    @* Begin the main page content rendered inside the shared AutoCare layout. *@
+    <div class="container py-5">
+        <span class="dashboard-label">MANAGER PORTAL</span>
+        <h1 class="mt-2">Operational Reports</h1>
+        <p class="mb-0">
+            Analyse booking workload, service-centre completion, revenue, payments, and customer ratings.
+        </p>
+    </div>
+</section>
+
+<div class="container py-5">
+    <div class="d-flex flex-column flex-xl-row justify-content-between
+                align-items-xl-center gap-3 mb-4">
+        <div>
+            <h2 class="h3 mb-1">Filtered Operations Report</h2>
+            <p class="text-muted mb-0">
+                Generated @(Model.GeneratedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt")).
+                Date filters use booking creation date in UTC.
+            </p>
+        </div>
+
+        <a href="@ExportUrl()"
+           class="btn btn-outline-primary">
+            Export Filtered CSV
+        </a>
+    </div>
+
+    <div class="dashboard-card mb-4">
+        @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+        <form method="get" class="row g-3 align-items-end" data-filter-summary>
+            <div class="col-md-6 col-xl-2">
+                <label for="startDate" class="form-label">
+                    Start Date
+                </label>
+                <input id="startDate"
+                       name="startDate"
+                       type="date"
+                       class="form-control"
+                       value="@(Model.Filters.StartDate?.ToString("yyyy-MM-dd"))" />
+            </div>
+
+            <div class="col-md-6 col-xl-2">
+                <label for="endDate" class="form-label">
+                    End Date
+                </label>
+                <input id="endDate"
+                       name="endDate"
+                       type="date"
+                       class="form-control"
+                       value="@(Model.Filters.EndDate?.ToString("yyyy-MM-dd"))" />
+            </div>
+
+            <div class="col-md-6 col-xl-2">
+                <label for="status" class="form-label">
+                    Booking Status
+                </label>
+                <select id="status" name="status" class="form-select">
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!Model.Filters.Status.HasValue)
+                    {
+                        <option value="" selected>All statuses</option>
+                    }
+                    else
+                    {
+                        <option value="">All statuses</option>
+                    }
+
+                    @* Render one interface item for each record supplied by the controller. *@
+                    @foreach (var statusOption in Model.Filters.StatusOptions)
+                    {
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (Model.Filters.Status == statusOption.Status)
+                        {
+                            <option value="@statusOption.Status" selected>
+                                @statusOption.DisplayName
+                            </option>
+                        }
+                        else
+                        {
+                            <option value="@statusOption.Status">
+                                @statusOption.DisplayName
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <label for="serviceCentreId" class="form-label">
+                    Service Centre
+                </label>
+                <select id="serviceCentreId"
+                        name="serviceCentreId"
+                        class="form-select">
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!Model.Filters.ServiceCentreId.HasValue)
+                    {
+                        <option value="" selected>All service centres</option>
+                    }
+                    else
+                    {
+                        <option value="">All service centres</option>
+                    }
+
+                    @* Render one interface item for each record supplied by the controller. *@
+                    @foreach (var centreOption in Model.Filters.ServiceCentreOptions)
+                    {
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (Model.Filters.ServiceCentreId == centreOption.ServiceCentreId)
+                        {
+                            <option value="@centreOption.ServiceCentreId" selected>
+                                @centreOption.Name (@centreOption.City)
+                            </option>
+                        }
+                        else
+                        {
+                            <option value="@centreOption.ServiceCentreId">
+                                @centreOption.Name (@centreOption.City)
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <label for="mechanicUserId" class="form-label">
+                    Mechanic
+                </label>
+                <select id="mechanicUserId"
+                        name="mechanicUserId"
+                        class="form-select">
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (string.IsNullOrWhiteSpace(Model.Filters.MechanicUserId))
+                    {
+                        <option value="" selected>All mechanics</option>
+                    }
+                    else
+                    {
+                        <option value="">All mechanics</option>
+                    }
+
+                    @* Render one interface item for each record supplied by the controller. *@
+                    @foreach (var mechanicOption in Model.Filters.MechanicOptions)
+                    {
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (Model.Filters.MechanicUserId == mechanicOption.MechanicUserId)
+                        {
+                            <option value="@mechanicOption.MechanicUserId" selected>
+                                @mechanicOption.FullName
+                            </option>
+                        }
+                        else
+                        {
+                            <option value="@mechanicOption.MechanicUserId">
+                                @mechanicOption.FullName
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-12 d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary">
+                    Apply Filters
+                </button>
+
+                <a asp-action="Index"
+                   class="btn btn-outline-secondary">
+                    Reset
+                </a>
+            </div>
+        </form>
+
+        <div asp-validation-summary="ModelOnly"
+             class="text-danger mt-3">
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="dashboard-card h-100">
+                <div class="dashboard-card-icon">📋</div>
+                <p class="text-muted mb-1">Bookings</p>
+                <h3 class="display-6 mb-0">@Model.FilteredBookingCount</h3>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="dashboard-card h-100">
+                <div class="dashboard-card-icon">🧾</div>
+                <p class="text-muted mb-1">Invoice Value</p>
+                <h3 class="h3 mb-0">
+                    MYR @(Model.IssuedInvoiceValue.ToString("N2"))
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="dashboard-card h-100">
+                <div class="dashboard-card-icon">💳</div>
+                <p class="text-muted mb-1">Paid Revenue</p>
+                <h3 class="h3 mb-0">
+                    MYR @(Model.PaidRevenue.ToString("N2"))
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="dashboard-card h-100">
+                <div class="dashboard-card-icon">⭐</div>
+                <p class="text-muted mb-1">Average Rating</p>
+                <h3 class="display-6 mb-0">
+                    @(Model.AverageRating.ToString("0.00"))/5
+                </h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-xl-6">
+            <div class="dashboard-card h-100">
+                <h2 class="h4 mb-3">Booking Status Summary</h2>
+
+                <div class="table-responsive">
+                    @* Present the supplied records in a structured table for scanning and comparison. *@
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Status</th>
+                                <th class="text-end">Bookings</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @* Render one interface item for each record supplied by the controller. *@
+                            @foreach (var summary in Model.BookingStatusSummary)
+                            {
+                                <tr>
+                                    <td>@summary.Status</td>
+                                    <td class="text-end">@summary.Count</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-6">
+            <div class="dashboard-card h-100">
+                <h2 class="h4 mb-3">Revenue and Payment Overview</h2>
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-7 text-muted">
+                        Invoices in filtered bookings
+                    </dt>
+                    <dd class="col-sm-5 text-end">@Model.InvoiceCount</dd>
+
+                    <dt class="col-sm-7 text-muted">
+                        Outstanding issued invoices
+                    </dt>
+                    <dd class="col-sm-5 text-end">
+                        MYR @(Model.OutstandingInvoiceValue.ToString("N2"))
+                    </dd>
+                </dl>
+
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (!Model.PaymentStatusSummary.Any())
+                {
+                    <p class="text-muted mb-0">
+                        No payment attempts exist for the selected bookings.
+                    </p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        @* Present the supplied records in a structured table for scanning and comparison. *@
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Payment Status</th>
+                                    <th class="text-end">Attempts</th>
+                                    <th class="text-end">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @* Render one interface item for each record supplied by the controller. *@
+                                @foreach (var payment in Model.PaymentStatusSummary)
+                                {
+                                    <tr>
+                                        <td>@payment.Status</td>
+                                        <td class="text-end">@payment.Count</td>
+                                        <td class="text-end">
+                                            MYR @(payment.TotalAmount.ToString("N2"))
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-xl-6">
+            <div class="dashboard-card h-100">
+                <h2 class="h4 mb-3">Service Centre Workload and Completion</h2>
+
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (!Model.ServiceCentreSummary.Any())
+                {
+                    <p class="text-muted mb-0">
+                        No service-centre booking data matches the selected filters.
+                    </p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        @* Present the supplied records in a structured table for scanning and comparison. *@
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Service Centre</th>
+                                    <th class="text-end">Total</th>
+                                    <th class="text-end">Active</th>
+                                    <th class="text-end">Completed</th>
+                                    <th class="text-end">Completion</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @* Render one interface item for each record supplied by the controller. *@
+                                @foreach (var centre in Model.ServiceCentreSummary)
+                                {
+                                    <tr>
+                                        <td>@centre.ServiceCentreName</td>
+                                        <td class="text-end">@centre.TotalBookings</td>
+                                        <td class="text-end">@centre.ActiveBookings</td>
+                                        <td class="text-end">@centre.CompletedBookings</td>
+                                        <td class="text-end">
+                                            @(centre.CompletionRate.ToString("0.0"))%
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-xl-6">
+            <div class="dashboard-card h-100">
+                <h2 class="h4 mb-3">Mechanic Workload and Completion</h2>
+
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (!Model.MechanicSummary.Any())
+                {
+                    <p class="text-muted mb-0">
+                        No mechanic assignments match the selected filters.
+                    </p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        @* Present the supplied records in a structured table for scanning and comparison. *@
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Mechanic</th>
+                                    <th class="text-end">Assigned</th>
+                                    <th class="text-end">Active</th>
+                                    <th class="text-end">Completed</th>
+                                    <th class="text-end">Completion</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @* Render one interface item for each record supplied by the controller. *@
+                                @foreach (var mechanic in Model.MechanicSummary)
+                                {
+                                    <tr>
+                                        <td>@mechanic.MechanicFullName</td>
+                                        <td class="text-end">
+                                            @mechanic.TotalAssignedBookings
+                                        </td>
+                                        <td class="text-end">
+                                            @mechanic.ActiveBookings
+                                        </td>
+                                        <td class="text-end">
+                                            @mechanic.CompletedBookings
+                                        </td>
+                                        <td class="text-end">
+                                            @(mechanic.CompletionRate.ToString("0.0"))%
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-xl-6">
+            <div class="dashboard-card h-100">
+                <h2 class="h4 mb-3">Customer Rating Summary</h2>
+                <p class="text-muted">
+                    @Model.FeedbackCount feedback item(s) match the selected booking filters.
+                </p>
+
+                <div class="table-responsive">
+                    @* Present the supplied records in a structured table for scanning and comparison. *@
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Rating</th>
+                                <th class="text-end">Feedback Count</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @* Render one interface item for each record supplied by the controller. *@
+                            @foreach (var rating in Model.RatingSummary)
+                            {
+                                <tr>
+                                    <td>@rating.Rating star</td>
+                                    <td class="text-end">@rating.Count</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-card p-0 overflow-hidden">
+        <div class="p-4 border-bottom">
+            <h2 class="h4 mb-1">Filtered Booking Records</h2>
+            <p class="text-muted mb-0">
+                Showing @Model.Bookings.Count record(s) from @Model.TotalCount filtered booking(s).
+            </p>
+        </div>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (!Model.Bookings.Any())
+        {
+            <div class="p-5 text-center">
+                <div class="dashboard-card-icon">📭</div>
+                <h3 class="h5 mt-3">No matching bookings</h3>
+                <p class="text-muted mb-0">
+                    Adjust or reset the filters to review operational records.
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                @* Present the supplied records in a structured table for scanning and comparison. *@
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Booking</th>
+                            <th>Customer / Vehicle</th>
+                            <th>Service Centre</th>
+                            <th>Mechanic</th>
+                            <th>Status</th>
+                            <th class="text-end">Estimated Service</th>
+                            <th>Invoice</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @* Render one interface item for each record supplied by the controller. *@
+                        @foreach (var booking in Model.Bookings)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@booking.BookingReference</strong>
+                                    <span class="d-block small text-muted">
+                                        Created @(booking.CreatedAt.ToAutoCareTime().ToString("dd MMM yyyy"))
+                                    </span>
+                                </td>
+                                <td>
+                                    @booking.CustomerFullName
+                                    <span class="d-block small text-muted">
+                                        @booking.VehicleRegistrationNumber
+                                    </span>
+                                </td>
+                                <td>@booking.ServiceCentreName</td>
+                                <td>@booking.MechanicFullName</td>
+                                <td>
+                                    <span class="badge text-bg-secondary">
+                                        @booking.Status
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    MYR @(booking.EstimatedServiceTotal.ToString("N2"))
+                                </td>
+                                <td>
+                                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                    @if (string.IsNullOrWhiteSpace(booking.InvoiceNumber))
+                                    {
+                                        <span class="text-muted">Not issued</span>
+                                    }
+                                    else
+                                    {
+                                        <strong>@booking.InvoiceNumber</strong>
+                                        <span class="d-block small text-muted">
+                                            @booking.InvoiceStatus · MYR @(booking.InvoiceTotal?.ToString("N2"))
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (Model.TotalPages > 1)
+    {
+        @* Provide navigation controls for moving between related records or result pages. *@
+        <nav class="mt-4" aria-label="Operational report pages">
+            <ul class="pagination">
+                <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+                    <a class="page-link"
+                       href="@PageUrl(Model.PageNumber - 1)">
+                        Previous
+                    </a>
+                </li>
+
+                @for (var pageIndex = 1; pageIndex <= Model.TotalPages; pageIndex++)
+                {
+                    <li class="page-item @(pageIndex == Model.PageNumber ? "active" : "")">
+                        <a class="page-link"
+                           href="@PageUrl(pageIndex)">
+                            @pageIndex
+                        </a>
+                    </li>
+                }
+
+                <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link"
+                       href="@PageUrl(Model.PageNumber + 1)">
+                        Next
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    }
+</div>

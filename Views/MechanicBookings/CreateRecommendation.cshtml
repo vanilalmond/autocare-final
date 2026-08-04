@@ -1,0 +1,626 @@
+@*
+    Page purpose:
+    Collects an additional repair recommendation created by an assigned mechanic.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.Mechanic.CreateMechanicRepairRecommendationViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model AutoCare.ViewModels.Mechanic.CreateMechanicRepairRecommendationViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Create Repair Recommendation";
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-xl-10">
+            <div class="d-flex flex-column flex-md-row justify-content-between
+                        align-items-md-center gap-3 mb-4">
+                <div>
+                    <h1 class="h2 mb-1">Create Repair Recommendation</h1>
+                    <p class="text-muted mb-0">
+                        @Model.BookingReference · @Model.VehicleRegistrationNumber
+                    </p>
+                </div>
+
+                <a asp-action="Details"
+                   asp-route-bookingId="@Model.BookingId"
+                   class="btn btn-outline-secondary">
+                    Back
+                </a>
+            </div>
+
+            <div class="alert alert-light border">
+                The customer must approve the recommendation before requested
+                service-centre parts are reserved.
+            </div>
+
+            <div class="dashboard-card">
+                @* Submit the create recommendation operation using model binding and anti-forgery protection. *@
+                <form asp-action="CreateRecommendation" method="post" data-submit-once>
+                    @Html.AntiForgeryToken()
+                    <input asp-for="BookingId" type="hidden" />
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger validation-summary mb-3"
+                         role="alert"
+                         aria-live="assertive"></div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label asp-for="Title" class="form-label"></label>
+                            <input asp-for="Title"
+                                   class="form-control"
+                                   placeholder="Example: Front brake pad replacement" />
+                            <span asp-validation-for="Title"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="MechanicNotes"
+                                   class="form-label"></label>
+                            <textarea asp-for="MechanicNotes"
+                                      class="form-control"
+                                      rows="2"
+                                      placeholder="Optional explanation for the customer."></textarea>
+                            <span asp-validation-for="MechanicNotes"
+                                  class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between
+                                align-items-center gap-3 mb-3">
+                        <div>
+                            <h2 class="h5 mb-1">Recommended Items</h2>
+                            <span id="recommendation-items-validation"
+                                  asp-validation-for="Items"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <button type="button"
+                                id="add-recommendation-item"
+                                class="btn btn-outline-primary btn-sm">
+                            Add Item
+                        </button>
+                    </div>
+
+                    <aside class="recommendation-estimate"
+                           data-recommendation-estimate
+                           aria-live="polite"
+                           aria-atomic="true">
+                        <span class="recommendation-estimate-label">Client-side estimate</span>
+                        <strong data-recommendation-estimate-total>RM 0.00</strong>
+                        <span data-recommendation-estimate-count>0 items</span>
+                        <p>
+                            This preview updates from the entered quantities and estimated prices.
+                            The saved recommendation amount is still calculated by the existing workflow.
+                        </p>
+                    </aside>
+
+                    <p id="recommendation-items-status"
+                       class="visually-hidden"
+                       aria-live="polite"
+                       aria-atomic="true"></p>
+
+                    <div id="recommendation-items"
+                         class="d-grid gap-3"
+                         aria-live="polite"
+                         aria-describedby="recommendation-items-validation">
+                        @for (var index = 0; index < Model.Items.Count; index++)
+                        {
+                            var item = Model.Items[index];
+                            var idPrefix = $"recommendation-item-{index}";
+
+                            <div class="border rounded p-3 recommendation-item"
+                                 data-item-index="@index">
+                                <div class="d-flex justify-content-between
+                                            align-items-center gap-2 mb-3">
+                                    <strong class="item-number">Item @(index + 1)</strong>
+
+                                    <button type="button"
+                                            class="btn btn-outline-danger btn-sm remove-item"
+                                            aria-label="Remove item @(index + 1)">
+                                        Remove
+                                    </button>
+                                </div>
+
+                                <div class="row g-3">
+                                    <fieldset class="col-md-3 item-type-group">
+                                        <legend id="@($"{idPrefix}-type-legend")"
+                                                data-legend-for="type"
+                                                class="form-label">
+                                            Item Type
+                                        </legend>
+                                        <label for="@($"{idPrefix}-type")"
+                                               data-label-for="type"
+                                               class="visually-hidden">
+                                            Select item type
+                                        </label>
+                                        <select id="@($"{idPrefix}-type")"
+                                                name="Items[@index].ItemType"
+                                                data-field="type"
+                                                aria-labelledby="@($"{idPrefix}-type-legend")"
+                                                class="form-select item-type">
+                                            <option value="Part"
+                                                    selected="@(item.ItemType == AdditionalRepairItemType.Part)">
+                                                Part
+                                            </option>
+                                            <option value="Labour"
+                                                    selected="@(item.ItemType == AdditionalRepairItemType.Labour)">
+                                                Labour
+                                            </option>
+                                            <option value="Other"
+                                                    selected="@(item.ItemType == AdditionalRepairItemType.Other)">
+                                                Other
+                                            </option>
+                                        </select>
+                                    </fieldset>
+
+                                    <div class="col-md-5 part-selector">
+                                        <label for="@($"{idPrefix}-part")"
+                                               data-label-for="part"
+                                               class="form-label">
+                                            Catalogue Part
+                                        </label>
+                                        <select id="@($"{idPrefix}-part")"
+                                                name="Items[@index].PartId"
+                                                data-field="part"
+                                                class="form-select part-select">
+                                            <option value="">Select a part</option>
+                                            @* Render one interface item for each record supplied by the controller. *@
+                                            @foreach (var part in Model.AvailableParts)
+                                            {
+                                                <option value="@part.PartId"
+                                                        data-price="@part.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                        data-description="@part.PartNumber - @part.PartName"
+                                                        selected="@(item.PartId == part.PartId)">
+                                                    @part.PartNumber · @part.PartName
+                                                    (Available: @part.AvailableQuantity)
+                                                </option>
+                                            }
+                                        </select>
+                                        <div class="form-text">
+                                            Only available parts from this service centre are listed.
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label for="@($"{idPrefix}-description")"
+                                               data-label-for="description"
+                                               class="form-label">
+                                            Description
+                                        </label>
+                                        <input id="@($"{idPrefix}-description")"
+                                               name="Items[@index].Description"
+                                               data-field="description"
+                                               value="@item.Description"
+                                               required
+                                               class="form-control item-description"
+                                               placeholder="Describe the recommended work or item." />
+                                    </div>
+
+                                    <div class="col-md-3">
+                                        <label for="@($"{idPrefix}-quantity")"
+                                               data-label-for="quantity"
+                                               class="form-label">
+                                            Quantity
+                                        </label>
+                                        <input id="@($"{idPrefix}-quantity")"
+                                               name="Items[@index].Quantity"
+                                               data-field="quantity"
+                                               value="@item.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                               type="number"
+                                               min="0.01"
+                                               step="0.01"
+                                               class="form-control item-quantity" />
+                                    </div>
+
+                                    <div class="col-md-4">
+                                        <label for="@($"{idPrefix}-price")"
+                                               data-label-for="price"
+                                               class="form-label">
+                                            Estimated Unit Price (RM)
+                                        </label>
+                                        <input id="@($"{idPrefix}-price")"
+                                               name="Items[@index].UnitEstimatedPrice"
+                                               data-field="price"
+                                               value="@item.UnitEstimatedPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                               type="number"
+                                               min="0"
+                                               step="0.01"
+                                               class="form-control item-price" />
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-primary">
+                            Submit for Customer Approval
+                        </button>
+
+                        <a asp-action="Details"
+                           asp-route-bookingId="@Model.BookingId"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<template id="recommendation-item-template">
+    <div class="border rounded p-3 recommendation-item" data-item-index="__INDEX__">
+        <div class="d-flex justify-content-between
+                    align-items-center gap-2 mb-3">
+            <strong class="item-number">Item</strong>
+
+            <button type="button"
+                    class="btn btn-outline-danger btn-sm remove-item"
+                    aria-label="Remove item">
+                Remove
+            </button>
+        </div>
+
+        <div class="row g-3">
+            <fieldset class="col-md-3 item-type-group">
+                <legend id="recommendation-item-__INDEX__-type-legend"
+                        data-legend-for="type"
+                        class="form-label">
+                    Item Type
+                </legend>
+                <label for="recommendation-item-__INDEX__-type"
+                       data-label-for="type"
+                       class="visually-hidden">
+                    Select item type
+                </label>
+                <select id="recommendation-item-__INDEX__-type"
+                        name="Items[__INDEX__].ItemType"
+                        data-field="type"
+                        aria-labelledby="recommendation-item-__INDEX__-type-legend"
+                        class="form-select item-type">
+                    <option value="Part">Part</option>
+                    <option value="Labour" selected>Labour</option>
+                    <option value="Other">Other</option>
+                </select>
+            </fieldset>
+
+            <div class="col-md-5 part-selector">
+                <label for="recommendation-item-__INDEX__-part"
+                       data-label-for="part"
+                       class="form-label">
+                    Catalogue Part
+                </label>
+                <select id="recommendation-item-__INDEX__-part"
+                        name="Items[__INDEX__].PartId"
+                        data-field="part"
+                        class="form-select part-select">
+                    <option value="">Select a part</option>
+                    @* Render one interface item for each record supplied by the controller. *@
+                    @foreach (var part in Model.AvailableParts)
+                    {
+                        <option value="@part.PartId"
+                                data-price="@part.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                data-description="@part.PartNumber - @part.PartName">
+                            @part.PartNumber · @part.PartName
+                            (Available: @part.AvailableQuantity)
+                        </option>
+                    }
+                </select>
+                <div class="form-text">
+                    Only available parts from this service centre are listed.
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <label for="recommendation-item-__INDEX__-description"
+                       data-label-for="description"
+                       class="form-label">
+                    Description
+                </label>
+                <input id="recommendation-item-__INDEX__-description"
+                       name="Items[__INDEX__].Description"
+                       data-field="description"
+                       required
+                       class="form-control item-description"
+                       placeholder="Describe the recommended work or item." />
+            </div>
+
+            <div class="col-md-3">
+                <label for="recommendation-item-__INDEX__-quantity"
+                       data-label-for="quantity"
+                       class="form-label">
+                    Quantity
+                </label>
+                <input id="recommendation-item-__INDEX__-quantity"
+                       name="Items[__INDEX__].Quantity"
+                       data-field="quantity"
+                       value="1"
+                       type="number"
+                       min="0.01"
+                       step="0.01"
+                       class="form-control item-quantity" />
+            </div>
+
+            <div class="col-md-4">
+                <label for="recommendation-item-__INDEX__-price"
+                       data-label-for="price"
+                       class="form-label">
+                    Estimated Unit Price (RM)
+                </label>
+                <input id="recommendation-item-__INDEX__-price"
+                       name="Items[__INDEX__].UnitEstimatedPrice"
+                       data-field="price"
+                       value="0"
+                       type="number"
+                       min="0"
+                       step="0.01"
+                       class="form-control item-price" />
+            </div>
+        </div>
+    </div>
+</template>
+
+@* Load page-specific validation or JavaScript after the shared layout scripts. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    @* Provide client-side behavior that supports this page without replacing server-side validation. *@
+    <script>
+        (() => {
+            const itemsContainer =
+                document.getElementById("recommendation-items");
+
+            const template =
+                document.getElementById("recommendation-item-template");
+
+            const addButton =
+                document.getElementById("add-recommendation-item");
+
+            const liveStatus =
+                document.getElementById("recommendation-items-status");
+
+            if (!itemsContainer || !template || !addButton || !liveStatus) {
+                return;
+            }
+
+            // Purpose: Handles the get items client-side interaction for this page.
+            function getItems() {
+                return Array.from(
+                    itemsContainer.querySelectorAll(".recommendation-item")
+                );
+            }
+
+            // Purpose: Handles the announce client-side interaction for this page.
+            function announce(message) {
+                liveStatus.textContent = "";
+                window.setTimeout(() => {
+                    liveStatus.textContent = message;
+                }, 30);
+            }
+
+            // Purpose: Handles the update field identity client-side interaction for this page.
+            function updateFieldIdentity(row, index, field) {
+                const fieldElement =
+                    row.querySelector(`[data-field="${field}"]`);
+
+                if (!fieldElement) {
+                    return;
+                }
+
+                const id = `recommendation-item-${index}-${field}`;
+                fieldElement.id = id;
+
+                const label =
+                    row.querySelector(`[data-label-for="${field}"]`);
+
+                if (label) {
+                    label.htmlFor = id;
+                }
+            }
+
+            // Purpose: Handles the update indexes client-side interaction for this page.
+            function updateIndexes() {
+                const rows = getItems();
+
+                rows.forEach((row, index) => {
+                    row.dataset.itemIndex = index.toString();
+
+                    row.querySelector(".item-number").textContent =
+                        `Item ${index + 1}`;
+
+                    row.querySelectorAll("[name]").forEach((input) => {
+                        input.name = input.name.replace(
+                            /Items\[\d+\]/,
+                            `Items[${index}]`
+                        );
+                    });
+
+                    ["type", "part", "description", "quantity", "price"]
+                        .forEach((field) => {
+                            updateFieldIdentity(row, index, field);
+                        });
+
+                    const typeLegend =
+                        row.querySelector('[data-legend-for="type"]');
+
+                    const typeSelect = row.querySelector(".item-type");
+
+                    if (typeLegend && typeSelect) {
+                        typeLegend.id =
+                            `recommendation-item-${index}-type-legend`;
+
+                        typeSelect.setAttribute(
+                            "aria-labelledby",
+                            typeLegend.id
+                        );
+                    }
+
+                    const removeButton =
+                        row.querySelector(".remove-item");
+
+                    if (removeButton) {
+                        removeButton.setAttribute(
+                            "aria-label",
+                            `Remove item ${index + 1}`
+                        );
+
+                        const isOnlyItem = rows.length === 1;
+                        removeButton.disabled = isOnlyItem;
+                        removeButton.setAttribute(
+                            "aria-disabled",
+                            isOnlyItem ? "true" : "false"
+                        );
+                    }
+                });
+            }
+
+            // Purpose: Handles the apply item type client-side interaction for this page.
+            function applyItemType(row) {
+                const itemType =
+                    row.querySelector(".item-type").value;
+
+                const partSelector =
+                    row.querySelector(".part-selector");
+
+                const partSelect =
+                    row.querySelector(".part-select");
+
+                const isPart = itemType === "Part";
+
+                partSelector.classList.toggle("d-none", !isPart);
+                partSelector.setAttribute(
+                    "aria-hidden",
+                    isPart ? "false" : "true"
+                );
+
+                if (!isPart) {
+                    partSelect.value = "";
+                }
+            }
+
+            // Purpose: Handles the apply part details client-side interaction for this page.
+            function applyPartDetails(row) {
+                const partSelect =
+                    row.querySelector(".part-select");
+
+                const selected =
+                    partSelect.options[partSelect.selectedIndex];
+
+                if (!selected || !selected.value) {
+                    return;
+                }
+
+                const descriptionInput =
+                    row.querySelector(".item-description");
+
+                const priceInput =
+                    row.querySelector(".item-price");
+
+                if (!descriptionInput.value.trim()) {
+                    descriptionInput.value =
+                        selected.dataset.description || "";
+                }
+
+                if (!priceInput.value ||
+                    Number(priceInput.value) === 0) {
+                    priceInput.value =
+                        selected.dataset.price || "0";
+                }
+            }
+
+            // Purpose: Handles the bind row client-side interaction for this page.
+            function bindRow(row) {
+                row.querySelector(".item-type")
+                    .addEventListener("change", () => {
+                        applyItemType(row);
+                    });
+
+                row.querySelector(".part-select")
+                    .addEventListener("change", () => {
+                        applyPartDetails(row);
+                    });
+
+                row.querySelector(".remove-item")
+                    .addEventListener("click", () => {
+                        const rows = getItems();
+
+                        if (rows.length === 1) {
+                            return;
+                        }
+
+                        const removedIndex = rows.indexOf(row);
+                        row.remove();
+                        updateIndexes();
+
+                        const remainingRows = getItems();
+                        const nextFocusRow =
+                            remainingRows[Math.min(
+                                removedIndex,
+                                remainingRows.length - 1
+                            )];
+
+                        window.requestAnimationFrame(() => {
+                            const nextFocusTarget =
+                                nextFocusRow?.querySelector(".item-type") ??
+                                addButton;
+
+                            nextFocusTarget.focus();
+                        });
+
+                        announce(
+                            `Item ${removedIndex + 1} removed. ${remainingRows.length} items remain.`
+                        );
+                    });
+
+                applyItemType(row);
+            }
+
+            getItems().forEach(bindRow);
+            updateIndexes();
+
+            addButton.addEventListener("click", () => {
+                const nextIndex = getItems().length;
+
+                const html = template.innerHTML.replaceAll(
+                    "__INDEX__",
+                    nextIndex.toString()
+                );
+
+                const wrapper = document.createElement("div");
+                wrapper.innerHTML = html.trim();
+
+                const row = wrapper.firstElementChild;
+
+                if (!row) {
+                    return;
+                }
+
+                itemsContainer.appendChild(row);
+                bindRow(row);
+                updateIndexes();
+
+                window.requestAnimationFrame(() => {
+                    row.querySelector(".item-type").focus();
+                });
+
+                announce(
+                    `Item ${getItems().length} added. Select an item type to continue.`
+                );
+            });
+        })();
+    </script>
+}

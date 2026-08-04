@@ -1,0 +1,41 @@
+<!--
+  Project purpose:
+  Builds the isolated .NET 8 AWS Lambda that receives validated notification
+  events from API Gateway and publishes them to Amazon SNS.
+
+  Developer guidance:
+  Keep this project independent from the main AutoCare MVC application and
+  database. Package references below provide the Lambda runtime contract,
+  API Gateway event types, JSON serialization, X-Ray tracing, and SNS client.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Configure the Lambda runtime, compiler safety features, and deployment output. -->
+  <PropertyGroup>
+    <!-- AWS Lambda currently runs this project on the .NET 8 managed runtime. -->
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- Make common System namespaces available without repetitive using directives. -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Enable nullable-reference analysis so missing event values are handled explicitly. -->
+    <Nullable>enable</Nullable>
+    <!-- Generate runtime configuration files required by Lambda packaging and local execution. -->
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
+    <!-- Identify the project as an AWS Lambda workload for AWS tooling. -->
+    <AWSProjectType>Lambda</AWSProjectType>
+    <!-- Copy resolved dependencies locally so the deployment package is self-contained. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <!-- Runtime and infrastructure dependencies used by the Lambda function. -->
+  <ItemGroup>
+    <!-- Provides API Gateway HTTP API request and response contracts. -->
+    <PackageReference Include="Amazon.Lambda.APIGatewayEvents" Version="3.0.0" />
+    <!-- Provides ILambdaContext, Lambda attributes, and core runtime abstractions. -->
+    <PackageReference Include="Amazon.Lambda.Core" Version="3.1.1" />
+    <!-- Serializes Lambda input and output using System.Text.Json. -->
+    <PackageReference Include="Amazon.Lambda.Serialization.SystemTextJson" Version="3.0.0" />
+    <!-- Adds AWS X-Ray tracing annotations, metadata, and subsegments. -->
+    <PackageReference Include="AWS.Lambda.Powertools.Tracing" Version="3.2.2" />
+    <!-- Provides the Amazon SNS client used to publish validated events. -->
+    <PackageReference Include="AWSSDK.SimpleNotificationService" Version="4.0.2.10" />
+  </ItemGroup>
+</Project>

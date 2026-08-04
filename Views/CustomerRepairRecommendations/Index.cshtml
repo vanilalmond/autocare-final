@@ -1,0 +1,181 @@
+@*
+    Page purpose:
+    Displays the main customer repair recommendations list, filters, paging controls, and navigation actions.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    IReadOnlyList<AutoCare.Models.AdditionalRepairRecommendation>
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model IReadOnlyList<AutoCare.Models.AdditionalRepairRecommendation>
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Repair Recommendations";
+
+    // Prepare the selected status value used by later page sections.
+    var selectedStatus =
+        ViewBag.SelectedStatus as AdditionalRepairRecommendationStatus?;
+
+    // Purpose: Computes status badge class so repeated display rules remain consistent.
+    string StatusBadgeClass(
+        AdditionalRepairRecommendationStatus status
+    ) => status switch
+    {
+        AdditionalRepairRecommendationStatus.PendingCustomerApproval =>
+            "text-bg-warning",
+        AdditionalRepairRecommendationStatus.Approved =>
+            "text-bg-success",
+        AdditionalRepairRecommendationStatus.Rejected =>
+            "text-bg-danger",
+        AdditionalRepairRecommendationStatus.Cancelled =>
+            "text-bg-secondary",
+        _ => "text-bg-secondary"
+    };
+
+    // Purpose: Computes filter url so repeated display rules remain consistent.
+    string FilterUrl(
+        AdditionalRepairRecommendationStatus? status
+    ) => Url.Action("Index", new { status }) ?? "#";
+}
+
+<section class="dashboard-header">
+    @* Begin the main page content rendered inside the shared AutoCare layout. *@
+    <div class="container py-5">
+        <span class="dashboard-label">CUSTOMER PORTAL</span>
+        <h1 class="mt-2">Repair Recommendations</h1>
+        <p class="mb-0">
+            Review additional repair work suggested by your mechanic and decide whether to approve it.
+        </p>
+    </div>
+</section>
+
+<div class="container py-5">
+    <partial name="_FlashMessages" />
+
+    <div class="d-flex flex-column flex-lg-row justify-content-between
+                align-items-lg-center gap-3 mb-4">
+        <div>
+            <h2 class="h3 mb-1">Additional Service Decisions</h2>
+            <p class="text-muted mb-0">
+                Approving a part recommendation reserves available parts for your booking.
+            </p>
+        </div>
+
+        <div class="btn-group flex-wrap"
+             role="group"
+             aria-label="Recommendation status filters">
+            <a href="@FilterUrl(null)"
+               class="btn @(selectedStatus is null ? "btn-primary" : "btn-outline-primary")"
+               aria-current="@(selectedStatus is null ? "page" : null)">
+                All
+            </a>
+
+            <a href="@FilterUrl(AdditionalRepairRecommendationStatus.PendingCustomerApproval)"
+               class="btn @(selectedStatus == AdditionalRepairRecommendationStatus.PendingCustomerApproval ? "btn-primary" : "btn-outline-primary")"
+               aria-current="@(selectedStatus == AdditionalRepairRecommendationStatus.PendingCustomerApproval ? "page" : null)">
+                Pending
+            </a>
+
+            <a href="@FilterUrl(AdditionalRepairRecommendationStatus.Approved)"
+               class="btn @(selectedStatus == AdditionalRepairRecommendationStatus.Approved ? "btn-primary" : "btn-outline-primary")"
+               aria-current="@(selectedStatus == AdditionalRepairRecommendationStatus.Approved ? "page" : null)">
+                Approved
+            </a>
+
+            <a href="@FilterUrl(AdditionalRepairRecommendationStatus.Rejected)"
+               class="btn @(selectedStatus == AdditionalRepairRecommendationStatus.Rejected ? "btn-primary" : "btn-outline-primary")"
+               aria-current="@(selectedStatus == AdditionalRepairRecommendationStatus.Rejected ? "page" : null)">
+                Rejected
+            </a>
+        </div>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon" aria-hidden="true">R</div>
+            <h3>No repair recommendations</h3>
+            <p class="text-muted mb-0">
+                Recommendations made by mechanics for your bookings will appear here.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @* Render one interface item for each record supplied by the controller. *@
+            @foreach (var recommendation in Model)
+            {
+                var isPending =
+                    recommendation.Status ==
+                    AdditionalRepairRecommendationStatus.PendingCustomerApproval;
+
+                <div class="col-md-6 col-xl-4">
+                    <div class="dashboard-card h-100 repair-recommendation-card">
+                        <div class="d-flex justify-content-between
+                                    align-items-start gap-3">
+                            <div>
+                                <span class="badge @StatusBadgeClass(recommendation.Status) mb-2">
+                                    Status: @recommendation.Status
+                                </span>
+
+                                <h3 class="h4 mb-1">@recommendation.Title</h3>
+
+                                <p class="text-muted mb-0">
+                                    @(recommendation.Booking?.BookingReference ?? "Booking")
+                                    · @(recommendation.Booking?.Vehicle?.RegistrationNumber ?? "Vehicle")
+                                </p>
+                            </div>
+
+                            <span class="dashboard-card-icon" aria-hidden="true">R</span>
+                        </div>
+
+                        <hr />
+
+                        <p class="mb-2">
+                            <strong>Recommended by:</strong><br />
+                            @(recommendation.CreatedByMechanicUser?.FullName ?? "Mechanic")
+                        </p>
+
+                        <p class="mb-2">
+                            <strong>Items:</strong><br />
+                            @recommendation.Items.Count item(s)
+                        </p>
+
+                        <p class="mb-4">
+                            <strong>Estimated Total:</strong><br />
+                            RM @recommendation.EstimatedTotalAmount.ToString("N2")
+                        </p>
+
+                        <div class="d-flex flex-wrap gap-2 mt-auto">
+                            <a asp-action="Details"
+                               asp-route-recommendationId="@recommendation.AdditionalRepairRecommendationId"
+                               class="btn btn-outline-primary btn-sm">
+                                @(isPending ? "View Details" : "View Decision")
+                            </a>
+
+                            @* Render this section only when the current model or workflow state satisfies the condition. *@
+                            @if (isPending)
+                            {
+                                <a asp-action="Decide"
+                                   asp-route-recommendationId="@recommendation.AdditionalRepairRecommendationId"
+                                   asp-route-decision="APPROVE"
+                                   class="btn btn-success btn-sm">
+                                    Review &amp; Decide
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

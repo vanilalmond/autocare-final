@@ -1,0 +1,153 @@
+@*
+    Page purpose:
+    Displays the complete admin users record and the actions currently allowed by its workflow state.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminUsers.AdminUserDetailsViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Common.Constants
+@model AutoCare.ViewModels.AdminUsers.AdminUserDetailsViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "User Account Details";
+
+    // Prepare the managed user value used by later page sections.
+    var managedUser = Model.ManagedUser;
+    // Prepare the user value used by later page sections.
+    var user = managedUser.User;
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    <div class="d-flex flex-column flex-xl-row justify-content-between
+                align-items-xl-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1">@user.FullName</h1>
+            <p class="text-muted mb-0">@user.Email</p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            @* Render this section only when the current model or workflow state satisfies the condition. *@
+            @if (!Model.IsCurrentSignedInUser)
+            {
+                <a asp-action="ChangeRole"
+                   asp-route-userId="@user.Id"
+                   class="btn btn-outline-primary">
+                    Change Role
+                </a>
+
+                @* Submit the change status operation using model binding and anti-forgery protection. *@
+                <form asp-action="ChangeStatus" method="post" class="d-inline">
+                    <input type="hidden" name="userId" value="@user.Id" />
+                    <input type="hidden"
+                           name="isActive"
+                           value="@(!user.IsActive)" />
+
+                    <button type="submit"
+                            class="btn @(user.IsActive ? "btn-outline-danger" : "btn-success")"
+                            onclick="return confirm('Change this account status?');">
+                        @(user.IsActive ? "Deactivate Account" : "Activate Account")
+                    </button>
+                </form>
+            }
+
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                Back to Users
+            </a>
+        </div>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (Model.IsCurrentSignedInUser)
+    {
+        <div class="alert alert-info">
+            This is your signed-in administrator account. You cannot deactivate it or change its role from this page.
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Account Information</h2>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-muted">Full Name</dt>
+                    <dd class="col-sm-7">@user.FullName</dd>
+
+                    <dt class="col-sm-5 text-muted">Email</dt>
+                    <dd class="col-sm-7">@user.Email</dd>
+
+                    <dt class="col-sm-5 text-muted">Account Status</dt>
+                    <dd class="col-sm-7">
+                        <span class="badge @(user.IsActive ? "text-bg-success" : "text-bg-secondary")">
+                            @(user.IsActive ? "Active" : "Inactive")
+                        </span>
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Created</dt>
+                    <dd class="col-sm-7">
+                        @user.CreatedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt")
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Last Updated</dt>
+                    <dd class="col-sm-7">
+                        @user.UpdatedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt")
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Assigned Role</h2>
+
+                @* Render one interface item for each record supplied by the controller. *@
+                @foreach (var roleName in managedUser.Roles)
+                {
+                    <span class="badge text-bg-primary fs-6 me-1">
+                        @roleName
+                    </span>
+                }
+
+                <p class="text-muted small mt-3 mb-0">
+                    Each AutoCare account uses one primary application role.
+                    Role changes are protected when they would affect active service work or the last active administrator.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>

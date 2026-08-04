@@ -1,0 +1,15 @@
+@*
+    Page purpose:
+    Defines the default layout selected when Razor views are rendered.
+
+    Developer guidance:
+    Razor executes this file before each full view so individual pages do not repeat layout selection.
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    Layout = "_Layout";
+}

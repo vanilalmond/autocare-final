@@ -1,0 +1,120 @@
+@*
+    Page purpose:
+    Collects the information required to create an AutoCare staff account.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminUsers.CreateStaffUserViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Common.Constants
+@model AutoCare.ViewModels.AdminUsers.CreateStaffUserViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Create Staff Account";
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h2 mb-1">Create Staff Account</h1>
+                    <p class="text-muted mb-0">
+                        Create an active mechanic or manager account.
+                    </p>
+                </div>
+
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    Back
+                </a>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="alert alert-light border">
+                    Customer accounts are created through public registration.
+                    Administrators can create only MECHANIC and MANAGER staff accounts here.
+                </div>
+
+                @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+                <form method="post">
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger mb-3"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="FullName" class="form-label"></label>
+                            <input asp-for="FullName"
+                                   class="form-control"
+                                   autocomplete="name" />
+                            <span asp-validation-for="FullName"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email"
+                                   class="form-control"
+                                   autocomplete="email" />
+                            <span asp-validation-for="Email"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Password" class="form-label"></label>
+                            <input asp-for="Password"
+                                   class="form-control"
+                                   autocomplete="new-password" />
+                            <span asp-validation-for="Password"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="ConfirmPassword"
+                                   class="form-label"></label>
+                            <input asp-for="ConfirmPassword"
+                                   class="form-control"
+                                   autocomplete="new-password" />
+                            <span asp-validation-for="ConfirmPassword"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Role" class="form-label"></label>
+
+                            <select asp-for="Role" class="form-select">
+                                <option value="@AppRoles.Mechanic">Mechanic</option>
+                                <option value="@AppRoles.Manager">Manager</option>
+                            </select>
+
+                            <span asp-validation-for="Role"
+                                  class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-primary">
+                            Create Staff Account
+                        </button>
+
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Load page-specific validation or JavaScript after the shared layout scripts. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

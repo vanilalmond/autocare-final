@@ -1,0 +1,90 @@
+@*
+    Page purpose:
+    Collects a vehicle's latest odometer reading for maintenance planning.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.CustomerCare.UpdateVehicleMileageViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.CustomerCare.UpdateVehicleMileageViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Update Vehicle Mileage";
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="d-flex flex-column flex-lg-row justify-content-between
+                        align-items-lg-center gap-3 mb-4">
+                <div>
+                    <h1 class="h2 mb-1">Update Vehicle Mileage</h1>
+                    <p class="text-muted mb-0">
+                        @Model.RegistrationNumber · @Model.VehicleDescription
+                    </p>
+                </div>
+
+                <a asp-action="Reminders"
+                   class="btn btn-outline-secondary">
+                    Back to Reminders
+                </a>
+            </div>
+
+            <div class="dashboard-card">
+                <p class="text-muted">
+                    Mileage can only increase. Reminder due status is evaluated using this value.
+                </p>
+
+                @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+                <form method="post">
+                    <input asp-for="VehicleId" type="hidden" />
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Previously Recorded Mileage</label>
+                        <input value="@(Model.CurrentMileageKm?.ToString() ?? "Not recorded")"
+                               class="form-control"
+                               readonly />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="MileageKm"
+                               class="form-label"></label>
+                        <input asp-for="MileageKm"
+                               type="number"
+                               min="0"
+                               class="form-control" />
+                        <span asp-validation-for="MileageKm"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-primary">
+                            Save Mileage
+                        </button>
+
+                        <a asp-action="Reminders"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Load page-specific validation or JavaScript after the shared layout scripts. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

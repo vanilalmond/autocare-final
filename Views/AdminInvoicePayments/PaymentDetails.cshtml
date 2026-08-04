@@ -1,0 +1,195 @@
+@*
+    Page purpose:
+    Displays one payment transaction, its status, provider references, and related invoice.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminInvoicePayments.AdminPaymentDetailsViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model AutoCare.ViewModels.AdminInvoicePayments.AdminPaymentDetailsViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Payment Attempt";
+
+    // Prepare the payment value used by later page sections.
+    var payment = Model.Payment;
+
+    // Purpose: Computes payment badge class so repeated display rules remain consistent.
+    string PaymentBadgeClass(PaymentTransactionStatus status) => status switch
+    {
+        PaymentTransactionStatus.Succeeded => "text-bg-success",
+        PaymentTransactionStatus.Pending => "text-bg-warning",
+        PaymentTransactionStatus.Failed => "text-bg-danger",
+        PaymentTransactionStatus.Cancelled => "text-bg-secondary",
+        PaymentTransactionStatus.Refunded => "text-bg-info",
+        _ => "text-bg-secondary"
+    };
+
+    // Prepare the can process value used by later page sections.
+    var canProcess =
+        payment.PaymentProvider == "TEST_MANUAL" &&
+        payment.Status == PaymentTransactionStatus.Pending &&
+        payment.Invoice.Status == InvoiceStatus.Issued;
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <partial name="_FlashMessages" />
+
+    <div class="d-flex flex-column flex-xl-row justify-content-between
+                align-items-xl-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1">Payment Attempt</h1>
+            <p class="text-muted mb-0">
+                @payment.PaymentAttemptReference
+                · Invoice @payment.Invoice.InvoiceNumber
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Details"
+               asp-route-invoiceId="@payment.InvoiceId"
+               class="btn btn-outline-primary">
+                View Invoice
+            </a>
+
+            <a asp-action="PaymentQueue"
+               class="btn btn-outline-secondary">
+                Back to Queue
+            </a>
+        </div>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (payment.PaymentProvider == "TEST_MANUAL")
+    {
+        <aside class="test-mode-callout" role="status">
+            <strong>Manual test-payment record</strong>
+            <p>
+                This record uses the existing <strong>TEST_MANUAL</strong> workflow.
+                It is not a live customer payment gateway transaction.
+            </p>
+        </aside>
+    }
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (payment.Status == PaymentTransactionStatus.Pending)
+    {
+        <div class="alert alert-warning" role="status" aria-live="polite">
+            This payment attempt is pending. Complete it only after confirming the test payment outcome.
+        </div>
+    }
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Payment Information</h2>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-muted">Status</dt>
+                    <dd class="col-sm-7">
+                        <span class="badge @PaymentBadgeClass(payment.Status)">
+                            @payment.Status
+                        </span>
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Provider</dt>
+                    <dd class="col-sm-7">@payment.PaymentProvider</dd>
+
+                    <dt class="col-sm-5 text-muted">Created</dt>
+                    <dd class="col-sm-7">
+                        @(payment.CreatedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                    </dd>
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!string.IsNullOrWhiteSpace(payment.ProviderPaymentReference))
+                    {
+                        <dt class="col-sm-5 text-muted">Provider Reference</dt>
+                        <dd class="col-sm-7">@payment.ProviderPaymentReference</dd>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (payment.CompletedAt.HasValue)
+                    {
+                        <dt class="col-sm-5 text-muted">Completed</dt>
+                        <dd class="col-sm-7">
+                            @(payment.CompletedAt.Value.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                        </dd>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (payment.FailedAt.HasValue)
+                    {
+                        <dt class="col-sm-5 text-muted">Failed</dt>
+                        <dd class="col-sm-7">
+                            @(payment.FailedAt.Value.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                        </dd>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!string.IsNullOrWhiteSpace(payment.FailureCode))
+                    {
+                        <dt class="col-sm-5 text-muted">Failure Code</dt>
+                        <dd class="col-sm-7">@payment.FailureCode</dd>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!string.IsNullOrWhiteSpace(payment.FailureMessage))
+                    {
+                        <dt class="col-sm-5 text-muted">Failure Message</dt>
+                        <dd class="col-sm-7">@payment.FailureMessage</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Invoice</h2>
+
+                <div class="display-6 fw-semibold">
+                    @payment.CurrencyCode @(payment.Amount.ToString("N2"))
+                </div>
+
+                <p class="text-muted mt-3 mb-0">
+                    @payment.Invoice.InvoiceNumber
+                    · @payment.Invoice.Booking.CustomerUser.FullName
+                </p>
+            </div>
+        </div>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (canProcess)
+    {
+        <div class="dashboard-card">
+            <h2 class="h4 mb-3">Process TEST_MANUAL Payment</h2>
+            <p class="text-muted">
+                Completing this payment marks both the payment attempt as succeeded and the invoice as paid.
+                Failing it keeps the invoice issued so the customer can create another attempt.
+            </p>
+
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-action="CompleteTestPayment"
+                   asp-route-paymentTransactionId="@payment.PaymentTransactionId"
+                   class="btn btn-success">
+                    Complete Payment
+                </a>
+
+                <a asp-action="FailTestPayment"
+                   asp-route-paymentTransactionId="@payment.PaymentTransactionId"
+                   class="btn btn-outline-danger">
+                    Mark as Failed
+                </a>
+            </div>
+        </div>
+    }
+</div>

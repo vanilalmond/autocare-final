@@ -1,0 +1,104 @@
+@*
+    Page purpose:
+    Collects a stock receipt that increases a service centre's quantity on hand.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminInventory.InventoryStockInViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.AdminInventory.InventoryStockInViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Stock In";
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h2 mb-1">Stock In</h1>
+                    <p class="text-muted mb-0">
+                        @Model.PartNumber · @Model.PartName
+                    </p>
+                </div>
+
+                <a asp-action="ServiceCentreInventory"
+                   asp-route-serviceCentreId="@Model.ServiceCentreId"
+                   class="btn btn-outline-secondary">
+                    Back
+                </a>
+            </div>
+
+            <div class="dashboard-card">
+                <dl class="row mb-4">
+                    <dt class="col-sm-5 text-muted">Service Centre</dt>
+                    <dd class="col-sm-7">@Model.ServiceCentreName</dd>
+
+                    <dt class="col-sm-5 text-muted">Physical Stock</dt>
+                    <dd class="col-sm-7">@Model.QuantityInStock</dd>
+
+                    <dt class="col-sm-5 text-muted">Reserved Stock</dt>
+                    <dd class="col-sm-7">@Model.ReservedQuantity</dd>
+
+                    <dt class="col-sm-5 text-muted">Available Stock</dt>
+                    <dd class="col-sm-7">@Model.AvailableQuantity</dd>
+                </dl>
+
+                @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+                <form method="post">
+                    <input asp-for="InventoryId" type="hidden" />
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Quantity" class="form-label"></label>
+                        <input asp-for="Quantity"
+                               type="number"
+                               min="1"
+                               step="1"
+                               class="form-control" />
+                        <span asp-validation-for="Quantity"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label"></label>
+                        <textarea asp-for="Notes"
+                                  class="form-control"
+                                  rows="4"
+                                  placeholder="Example: Supplier delivery reference or stock receipt note."></textarea>
+                        <span asp-validation-for="Notes"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-primary">
+                            Record Stock In
+                        </button>
+
+                        <a asp-action="ServiceCentreInventory"
+                           asp-route-serviceCentreId="@Model.ServiceCentreId"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Load page-specific validation or JavaScript after the shared layout scripts. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

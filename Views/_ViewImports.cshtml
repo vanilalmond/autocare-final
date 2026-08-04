@@ -1,0 +1,16 @@
+@*
+    Page purpose:
+    Configures namespaces and Tag Helpers shared by all Razor views in this folder tree.
+
+    Developer guidance:
+    Razor imports these directives during view compilation; this file does not render a page.
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare
+@using AutoCare.Models
+@using AutoCare.Common.Constants
+@using AutoCare.Common.Time
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers

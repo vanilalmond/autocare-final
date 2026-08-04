@@ -1,0 +1,302 @@
+@*
+    Page purpose:
+    Displays the customer's upcoming, overdue, and completed maintenance reminders.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.CustomerCare.CustomerRemindersListViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model AutoCare.ViewModels.CustomerCare.CustomerRemindersListViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Maintenance Reminders";
+
+    // Purpose: Computes reminder badge class so repeated display rules remain consistent.
+    string ReminderBadgeClass(MaintenanceReminderStatus status) => status switch
+    {
+        MaintenanceReminderStatus.Active => "text-bg-primary",
+        MaintenanceReminderStatus.Completed => "text-bg-success",
+        MaintenanceReminderStatus.Dismissed => "text-bg-secondary",
+        MaintenanceReminderStatus.Cancelled => "text-bg-dark",
+        _ => "text-bg-secondary"
+    };
+
+    // Purpose: Computes page url so repeated display rules remain consistent.
+    string PageUrl(int pageNumber)
+    {
+        return Url.Action(
+            "Reminders",
+            new
+            {
+                status = Model.SelectedStatus,
+                dueOnly = Model.DueOnly,
+                pageNumber
+            }
+        ) ?? "#";
+    }
+}
+
+<section class="dashboard-header">
+    @* Begin the main page content rendered inside the shared AutoCare layout. *@
+    <div class="container py-5">
+        <span class="dashboard-label">CUSTOMER PORTAL</span>
+        <h1 class="mt-2">Maintenance Reminders</h1>
+        <p class="mb-0">
+            Track date-based and mileage-based maintenance for your vehicles.
+        </p>
+    </div>
+</section>
+
+<div class="container py-5">
+    <partial name="_FlashMessages" />
+
+    <div class="d-flex flex-column flex-lg-row justify-content-between
+                align-items-lg-center gap-3 mb-4">
+        <div>
+            <h2 class="h3 mb-1">My Reminders</h2>
+            <p class="text-muted mb-0">
+                Create and update reminders linked to your active vehicles.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="CreateReminder"
+               class="btn btn-primary">
+                + Create Reminder
+            </a>
+
+            <a asp-action="ServiceHistory"
+               class="btn btn-outline-secondary">
+                Service History
+            </a>
+        </div>
+    </div>
+
+    <div class="dashboard-card mb-4">
+        @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+        <form method="get" class="row g-3 align-items-end" data-filter-summary>
+            <div class="col-md-4">
+                <label for="status" class="form-label">Reminder Status</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">All statuses</option>
+
+                    @* Render one interface item for each record supplied by the controller. *@
+                    @foreach (var reminderStatus in Enum.GetValues<MaintenanceReminderStatus>())
+                    {
+                        if (Model.SelectedStatus == reminderStatus)
+                        {
+                            <option value="@reminderStatus" selected>
+                                @reminderStatus
+                            </option>
+                        }
+                        else
+                        {
+                            <option value="@reminderStatus">
+                                @reminderStatus
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <div class="form-check mt-md-4 pt-md-2">
+                    <input id="dueOnly"
+                           name="dueOnly"
+                           value="true"
+                           class="form-check-input"
+                           type="checkbox"
+                           checked="@Model.DueOnly" />
+                    <label for="dueOnly" class="form-check-label">
+                        Due only
+                    </label>
+                </div>
+            </div>
+
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary">
+                    Apply Filter
+                </button>
+
+                <a asp-action="Reminders"
+                   class="btn btn-outline-secondary">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (!Model.Reminders.Any())
+    {
+        <div class="dashboard-card text-center py-5">
+            <div class="dashboard-card-icon">🔔</div>
+            <h3>No reminders found</h3>
+            <p class="text-muted mb-0">
+                Create a reminder for an upcoming date or maintenance mileage.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @* Render one interface item for each record supplied by the controller. *@
+            @foreach (var reminder in Model.Reminders)
+            {
+                <div class="col-md-6 col-xl-4">
+                    <div class="dashboard-card h-100">
+                        <div class="d-flex justify-content-between gap-2 mb-3">
+                            <span class="badge @ReminderBadgeClass(reminder.Status)">
+                                @reminder.Status
+                            </span>
+
+                            @* Render this section only when the current model or workflow state satisfies the condition. *@
+                            @if (reminder.IsDue)
+                            {
+                                <span class="badge text-bg-danger">Due</span>
+                            }
+                        </div>
+
+                        <h3 class="h5">@reminder.Title</h3>
+                        <p class="small text-muted mb-3">
+                            @reminder.VehicleRegistrationNumber
+                            @* Render this section only when the current model or workflow state satisfies the condition. *@
+                            @if (reminder.CurrentMileageKm.HasValue)
+                            {
+                                <span>· @reminder.CurrentMileageKm km</span>
+                            }
+                        </p>
+
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (!string.IsNullOrWhiteSpace(reminder.Description))
+                        {
+                            <p>@reminder.Description</p>
+                        }
+
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (reminder.DueDate.HasValue || reminder.DueMileage.HasValue)
+                        {
+                            <section class="reminder-trigger @(reminder.IsDue ? "is-due" : "")"
+                                     aria-label="Maintenance reminder trigger">
+                                <span class="reminder-trigger-label">
+                                    @(reminder.IsDue ? "Maintenance due" : "Next maintenance trigger")
+                                </span>
+                                <div class="reminder-trigger-values">
+                                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                    @if (reminder.DueDate.HasValue)
+                                    {
+                                        <div class="reminder-trigger-value">
+                                            <span>Due date</span>
+                                            <strong>@(reminder.DueDate.Value.ToAutoCareTime().ToString("dd MMM yyyy"))</strong>
+                                        </div>
+                                    }
+                                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                    @if (reminder.DueMileage.HasValue)
+                                    {
+                                        <div class="reminder-trigger-value">
+                                            <span>Due mileage</span>
+                                            <strong>@reminder.DueMileage km</strong>
+                                        </div>
+                                    }
+                                </div>
+                            </section>
+                        }
+
+                        <dl class="row small mb-3">
+                            @* Render this section only when the current model or workflow state satisfies the condition. *@
+                            @if (!string.IsNullOrWhiteSpace(reminder.RelatedBookingReference))
+                            {
+                                <dt class="col-6 text-muted">Related Service</dt>
+                                <dd class="col-6 text-end">
+                                    @reminder.RelatedBookingReference
+                                </dd>
+                            }
+
+                            @* Render this section only when the current model or workflow state satisfies the condition. *@
+                            @if (reminder.CompletedAt.HasValue)
+                            {
+                                <dt class="col-6 text-muted">Completed</dt>
+                                <dd class="col-6 text-end">
+                                    @(reminder.CompletedAt.Value.ToAutoCareTime().ToString("dd MMM yyyy"))
+                                </dd>
+                            }
+                        </dl>
+
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (reminder.Status == MaintenanceReminderStatus.Active)
+                        {
+                            <div class="d-flex flex-wrap gap-2 mt-auto">
+                                <a asp-action="CompleteReminder"
+                                   asp-route-reminderId="@reminder.MaintenanceReminderId"
+                                   class="btn btn-success btn-sm">
+                                    Complete
+                                </a>
+
+                                <a asp-action="UpdateMileage"
+                                   asp-route-vehicleId="@reminder.VehicleId"
+                                   class="btn btn-outline-primary btn-sm">
+                                    Update Mileage
+                                </a>
+
+                                @* Submit the dismiss reminder operation using model binding and anti-forgery protection. *@
+                                <form asp-action="DismissReminder"
+                                      method="post"
+                                      class="d-inline"
+                                      data-submit-once>
+                                    <input type="hidden"
+                                           name="reminderId"
+                                           value="@reminder.MaintenanceReminderId" />
+                                    <button type="submit"
+                                            class="btn btn-outline-secondary btn-sm"
+                                            data-submitting-label="Dismissing…">
+                                        Dismiss
+                                    </button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (Model.TotalPages > 1)
+        {
+            @* Provide navigation controls for moving between related records or result pages. *@
+            <nav class="mt-4" aria-label="Maintenance reminder pages">
+                <ul class="pagination">
+                    <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+                        <a class="page-link"
+                           href="@PageUrl(Model.PageNumber - 1)">
+                            Previous
+                        </a>
+                    </li>
+
+                    @for (var pageIndex = 1; pageIndex <= Model.TotalPages; pageIndex++)
+                    {
+                        <li class="page-item @(pageIndex == Model.PageNumber ? "active" : "")">
+                            <a class="page-link" href="@PageUrl(pageIndex)">
+                                @pageIndex
+                            </a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link"
+                           href="@PageUrl(Model.PageNumber + 1)">
+                            Next
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    }
+</div>

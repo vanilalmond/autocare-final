@@ -1,0 +1,297 @@
+@*
+    Page purpose:
+    Displays all part quantities, reorder levels, and status information for one service centre.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminInventory.ServiceCentreInventoryViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.AdminInventory.ServiceCentreInventoryViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Service-Centre Inventory";
+
+    // Purpose: Computes page url so repeated display rules remain consistent.
+    string PageUrl(int pageIndex)
+    {
+        return Url.Action(
+            "ServiceCentreInventory",
+            new
+            {
+                serviceCentreId = Model.ServiceCentre.ServiceCentreId,
+                lowStockOnly = Model.LowStockOnly,
+                partIsActive = Model.PartIsActive,
+                pageNumber = pageIndex
+            }
+        ) ?? "#";
+    }
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="d-flex flex-column flex-xl-row justify-content-between
+                align-items-xl-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1">@Model.ServiceCentre.Name Inventory</h1>
+            <p class="text-muted mb-0">
+                @Model.ServiceCentre.City
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (!string.IsNullOrWhiteSpace(Model.ServiceCentre.State))
+                {
+                    <span>, @Model.ServiceCentre.State</span>
+                }
+                · @Model.TotalCount inventory item(s)
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="AddInventoryItem"
+               asp-route-serviceCentreId="@Model.ServiceCentre.ServiceCentreId"
+               class="btn btn-primary">
+                + Add Stock Item
+            </a>
+
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                All Centres
+            </a>
+        </div>
+    </div>
+
+    <div class="dashboard-card mb-4">
+        @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label for="serviceCentreId" class="form-label">
+                    Service Centre
+                </label>
+
+                <select id="serviceCentreId"
+                        name="serviceCentreId"
+                        class="form-select">
+                    @* Render one interface item for each record supplied by the controller. *@
+                    @foreach (var centre in Model.ServiceCentres)
+                    {
+                        <option value="@centre.ServiceCentreId"
+                                selected="@(centre.ServiceCentreId == Model.ServiceCentre.ServiceCentreId)">
+                            @centre.Name · @centre.City
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label for="partIsActive" class="form-label">
+                    Part Status
+                </label>
+
+                <select id="partIsActive"
+                        name="partIsActive"
+                        class="form-select">
+                    <option value="">All parts</option>
+                    <option value="true"
+                            selected="@(Model.PartIsActive == true)">
+                        Active parts
+                    </option>
+                    <option value="false"
+                            selected="@(Model.PartIsActive == false)">
+                        Inactive parts
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <div class="form-check mt-md-4 pt-md-2">
+                    <input id="lowStockOnly"
+                           name="lowStockOnly"
+                           value="true"
+                           class="form-check-input"
+                           type="checkbox"
+                           checked="@(Model.LowStockOnly == true)" />
+
+                    <label class="form-check-label"
+                           for="lowStockOnly">
+                        Low stock only
+                    </label>
+                </div>
+            </div>
+
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit"
+                        class="btn btn-outline-primary">
+                    Apply
+                </button>
+
+                <a asp-action="ServiceCentreInventory"
+                   asp-route-serviceCentreId="@Model.ServiceCentre.ServiceCentreId"
+                   class="btn btn-outline-secondary">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (!Model.InventoryItems.Any())
+    {
+        <div class="dashboard-card text-center py-5">
+            <div class="dashboard-card-icon">📦</div>
+            <h3>No inventory items found</h3>
+            <p class="text-muted mb-3">
+                Add an active catalogue part to begin managing stock here.
+            </p>
+
+            <a asp-action="AddInventoryItem"
+               asp-route-serviceCentreId="@Model.ServiceCentre.ServiceCentreId"
+               class="btn btn-primary">
+                Add Stock Item
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive dashboard-card p-0 overflow-hidden">
+            @* Present the supplied records in a structured table for scanning and comparison. *@
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Part</th>
+                        <th>Stock</th>
+                        <th>Reserved</th>
+                        <th>Available</th>
+                        <th>Reorder Level</th>
+                        <th>Status</th>
+                        <th class="text-end"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @* Render one interface item for each record supplied by the controller. *@
+                    @foreach (var inventory in Model.InventoryItems)
+                    {
+                        <tr class="@(inventory.IsLowStock ? "table-warning" : "")">
+                            <td>
+                                <strong>@inventory.Part.PartNumber</strong>
+                                <span class="d-block">@inventory.Part.Name</span>
+                                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                @if (!string.IsNullOrWhiteSpace(inventory.Part.Category))
+                                {
+                                    <span class="small text-muted">
+                                        @inventory.Part.Category
+                                    </span>
+                                }
+                            </td>
+                            <td>@inventory.QuantityInStock</td>
+                            <td>@inventory.ReservedQuantity</td>
+                            <td>
+                                <strong>@inventory.AvailableQuantity</strong>
+                            </td>
+                            <td>@inventory.Part.ReorderLevel</td>
+                            <td>
+                                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                @if (inventory.IsLowStock)
+                                {
+                                    <span class="badge text-bg-warning">
+                                        Low Stock
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-success">
+                                        Sufficient
+                                    </span>
+                                }
+
+                                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                @if (!inventory.Part.IsActive)
+                                {
+                                    <span class="badge text-bg-secondary ms-1">
+                                        Part Inactive
+                                    </span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex flex-wrap justify-content-end gap-2">
+                                    <a asp-action="StockIn"
+                                       asp-route-inventoryId="@inventory.ServiceCentreInventoryId"
+                                       class="btn btn-outline-primary btn-sm">
+                                        Stock In
+                                    </a>
+
+                                    <a asp-action="Adjust"
+                                       asp-route-inventoryId="@inventory.ServiceCentreInventoryId"
+                                       class="btn btn-outline-secondary btn-sm">
+                                        Adjust
+                                    </a>
+
+                                    <a asp-action="Transactions"
+                                       asp-route-inventoryId="@inventory.ServiceCentreInventoryId"
+                                       class="btn btn-outline-dark btn-sm">
+                                        History
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (Model.TotalPages > 1)
+        {
+            @* Provide navigation controls for moving between related records or result pages. *@
+            <nav class="mt-4" aria-label="Inventory pages">
+                <ul class="pagination">
+                    <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+                        <a class="page-link"
+                           href="@PageUrl(Model.PageNumber - 1)">
+                            Previous
+                        </a>
+                    </li>
+
+                    @for (var pageIndex = 1; pageIndex <= Model.TotalPages; pageIndex++)
+                    {
+                        <li class="page-item @(pageIndex == Model.PageNumber ? "active" : "")">
+                            <a class="page-link" href="@PageUrl(pageIndex)">
+                                @pageIndex
+                            </a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link"
+                           href="@PageUrl(Model.PageNumber + 1)">
+                            Next
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    }
+</div>

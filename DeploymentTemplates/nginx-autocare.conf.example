@@ -1,0 +1,41 @@
+# File overview: Example Nginx reverse-proxy configuration that forwards public traffic to the local ASP.NET Core process.
+# Review environment-specific values, credentials, ports, and host names before deployment.
+
+# Copy to /etc/nginx/sites-available/autocare and replace the server_name value.
+# Keep AutoCare bound to 127.0.0.1:8080; do not expose port 8080 publicly.
+server {
+    listen 80;
+    server_name REPLACE_WITH_DOMAIN_OR_PUBLIC_IP;
+
+    client_max_body_size 12m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+    }
+
+    location = /health {
+        access_log off;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /health/ready {
+        access_log off;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+# Add TLS (for example, through Certbot) before exposing real users or any
+# authenticated endpoint to the public internet.

@@ -1,0 +1,314 @@
+@*
+    Page purpose:
+    Displays the complete customer invoices record and the actions currently allowed by its workflow state.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.CustomerInvoices.CustomerInvoiceDetailsViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model AutoCare.ViewModels.CustomerInvoices.CustomerInvoiceDetailsViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Invoice Details";
+
+    // Prepare the summary value used by later page sections.
+    var summary = Model.InvoiceSummary;
+    // Prepare the invoice value used by later page sections.
+    var invoice = summary.Invoice;
+    // Prepare the latest payment value used by later page sections.
+    var latestPayment = summary.LatestPayment;
+    // Prepare the can create attempt value used by later page sections.
+    var canCreateAttempt =
+        invoice.Status == InvoiceStatus.Issued &&
+        latestPayment?.Status != PaymentTransactionStatus.Pending;
+
+    // Prepare the is paid invoice value used by later page sections.
+    var isPaidInvoice = invoice.Status == InvoiceStatus.Paid;
+    // Prepare the is issued invoice value used by later page sections.
+    var isIssuedInvoice = invoice.Status == InvoiceStatus.Issued;
+    // Prepare the paid amount value used by later page sections.
+    var paidAmount = isPaidInvoice ? invoice.TotalAmount : 0m;
+    // Prepare the outstanding amount value used by later page sections.
+    var outstandingAmount = isIssuedInvoice ? invoice.TotalAmount : 0m;
+
+    // Purpose: Computes invoice badge class so repeated display rules remain consistent.
+    string InvoiceBadgeClass(InvoiceStatus status) => status switch
+    {
+        InvoiceStatus.Paid => "text-bg-success",
+        InvoiceStatus.Issued => "text-bg-primary",
+        InvoiceStatus.Void => "text-bg-secondary",
+        _ => "text-bg-warning"
+    };
+
+    // Purpose: Computes payment badge class so repeated display rules remain consistent.
+    string PaymentBadgeClass(PaymentTransactionStatus status) => status switch
+    {
+        PaymentTransactionStatus.Succeeded => "text-bg-success",
+        PaymentTransactionStatus.Pending => "text-bg-warning",
+        PaymentTransactionStatus.Failed => "text-bg-danger",
+        PaymentTransactionStatus.Cancelled => "text-bg-secondary",
+        PaymentTransactionStatus.Refunded => "text-bg-info",
+        _ => "text-bg-secondary"
+    };
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <partial name="_FlashMessages" />
+
+    <div class="d-flex flex-column flex-xl-row justify-content-between
+                align-items-xl-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1">Invoice @invoice.InvoiceNumber</h1>
+            <p class="text-muted mb-0">
+                Booking @invoice.Booking.BookingReference
+                · @invoice.Booking.Vehicle.RegistrationNumber
+            </p>
+        </div>
+
+        <div class="d-flex flex-column align-items-xl-end gap-2">
+            @* Render this section only when the current model or workflow state satisfies the condition. *@
+            @if (canCreateAttempt)
+            {
+                <aside class="test-mode-callout is-compact" role="status">
+                    <strong>Test payment environment</strong>
+                    <p>Payment attempts use the existing <strong>TEST_MANUAL</strong> workflow.</p>
+                </aside>
+            }
+
+            <div class="d-flex flex-wrap gap-2">
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (canCreateAttempt)
+                {
+                    <a asp-action="CreatePaymentAttempt"
+                       asp-route-invoiceId="@invoice.InvoiceId"
+                       class="btn btn-primary">
+                        Pay Invoice
+                    </a>
+                }
+                else if (latestPayment?.Status == PaymentTransactionStatus.Pending)
+                {
+                    <a asp-action="PaymentDetails"
+                       asp-route-paymentTransactionId="@latestPayment.PaymentTransactionId"
+                       class="btn btn-outline-warning">
+                        View Pending Payment
+                    </a>
+                }
+
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    Back to Invoices
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Invoice Summary</h2>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-muted">Invoice Status</dt>
+                    <dd class="col-sm-7">
+                        <span class="badge @InvoiceBadgeClass(invoice.Status)">
+                            @invoice.Status
+                        </span>
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Issue Date</dt>
+                    <dd class="col-sm-7">
+                        @(invoice.IssuedAt.HasValue
+                            ? invoice.IssuedAt.Value.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt")
+                            : "Not issued yet")
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Vehicle</dt>
+                    <dd class="col-sm-7">
+                        @invoice.Booking.Vehicle.RegistrationNumber
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Service Booking</dt>
+                    <dd class="col-sm-7">
+                        @invoice.Booking.BookingReference
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Issued By</dt>
+                    <dd class="col-sm-7">
+                        @invoice.IssuedByUser.FullName
+                    </dd>
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!string.IsNullOrWhiteSpace(invoice.PaymentReference))
+                    {
+                        <dt class="col-sm-5 text-muted">Payment Reference</dt>
+                        <dd class="col-sm-7">@invoice.PaymentReference</dd>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (invoice.PaidAt.HasValue)
+                    {
+                        <dt class="col-sm-5 text-muted">Paid At</dt>
+                        <dd class="col-sm-7">
+                            @(invoice.PaidAt.Value.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                        </dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Invoice Value</h2>
+
+                <div class="display-6 fw-semibold financial-total">
+                    @invoice.CurrencyCode @invoice.TotalAmount.ToString("N2")
+                </div>
+
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (isPaidInvoice || isIssuedInvoice)
+                {
+                    <div class="financial-summary-grid" aria-label="Payment balance summary">
+                        <div class="financial-metric @(isPaidInvoice ? "is-settled" : "")">
+                            <span>Paid</span>
+                            <strong>@invoice.CurrencyCode @paidAmount.ToString("N2")</strong>
+                        </div>
+                        <div class="financial-metric @(isIssuedInvoice ? "is-outstanding" : "is-settled")">
+                            <span>Outstanding</span>
+                            <strong>@invoice.CurrencyCode @outstandingAmount.ToString("N2")</strong>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <p class="financial-state-note">
+                        Payment availability is controlled by the current invoice status: <strong>@invoice.Status</strong>.
+                    </p>
+                }
+
+                <dl class="row mt-4 mb-0">
+                    <dt class="col-sm-7 text-muted">Subtotal</dt>
+                    <dd class="col-sm-5 text-end">
+                        @invoice.CurrencyCode @invoice.Subtotal.ToString("N2")
+                    </dd>
+
+                    <dt class="col-sm-7 text-muted">Tax</dt>
+                    <dd class="col-sm-5 text-end">
+                        @invoice.CurrencyCode @invoice.TaxAmount.ToString("N2")
+                    </dd>
+
+                    <dt class="col-sm-7 border-top pt-2">Total</dt>
+                    <dd class="col-sm-5 text-end border-top pt-2 fw-semibold">
+                        @invoice.CurrencyCode @invoice.TotalAmount.ToString("N2")
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-card mb-4">
+        <h2 class="h4 mb-3">Invoice Line Items</h2>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (!invoice.InvoiceLineItems.Any())
+        {
+            <p class="text-muted mb-0">No line items are recorded.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                @* Present the supplied records in a structured table for scanning and comparison. *@
+                <table class="table align-middle mb-0">
+                    <caption class="visually-hidden">
+                        Invoice line items for invoice @invoice.InvoiceNumber.
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th class="text-end">Quantity</th>
+                            <th class="text-end">Unit Price</th>
+                            <th class="text-end">Line Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @* Render one interface item for each record supplied by the controller. *@
+                        @foreach (var lineItem in invoice.InvoiceLineItems.OrderBy(item => item.Description))
+                        {
+                            <tr>
+                                <td>@lineItem.Description</td>
+                                <td class="text-end">@lineItem.Quantity</td>
+                                <td class="text-end">
+                                    @invoice.CurrencyCode @lineItem.UnitPrice.ToString("N2")
+                                </td>
+                                <td class="text-end">
+                                    @invoice.CurrencyCode @lineItem.LineTotal.ToString("N2")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="dashboard-card">
+        <h2 class="h4 mb-3">Latest Payment Attempt</h2>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (latestPayment is null)
+        {
+            <p class="text-muted mb-3">
+                No payment attempt has been created for this invoice.
+            </p>
+
+            @* Render this section only when the current model or workflow state satisfies the condition. *@
+            @if (canCreateAttempt)
+            {
+                <a asp-action="CreatePaymentAttempt"
+                   asp-route-invoiceId="@invoice.InvoiceId"
+                   class="btn btn-primary">
+                    Create Payment Attempt
+                </a>
+            }
+        }
+        else
+        {
+            <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+                <div>
+                    <span class="badge @PaymentBadgeClass(latestPayment.Status)">
+                        @latestPayment.Status
+                    </span>
+
+                    <p class="mb-0 mt-2">
+                        <strong>@latestPayment.PaymentAttemptReference</strong>
+                    </p>
+
+                    <p class="small text-muted mb-0">
+                        Created @(latestPayment.CreatedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                    </p>
+                </div>
+
+                <a asp-action="PaymentDetails"
+                   asp-route-paymentTransactionId="@latestPayment.PaymentTransactionId"
+                   class="btn btn-outline-primary align-self-md-start">
+                    View Payment Attempt
+                </a>
+            </div>
+        }
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (!string.IsNullOrWhiteSpace(invoice.Notes))
+        {
+            <hr />
+            <h3 class="h6">Invoice Notes</h3>
+            <p class="mb-0">@invoice.Notes</p>
+        }
+    </div>
+</div>

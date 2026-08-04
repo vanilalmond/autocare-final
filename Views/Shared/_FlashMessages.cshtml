@@ -1,0 +1,70 @@
+@*
+    Page purpose:
+    Renders the reusable flash messages partial used by the shared interface.
+
+    Developer guidance:
+    A parent Razor view includes this partial to keep shared interface markup and behavior in one place.
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    // Prepare the success message value used by later page sections.
+    var successMessage = TempData["SuccessMessage"] as string;
+    // Prepare the info message value used by later page sections.
+    var infoMessage = TempData["InfoMessage"] as string;
+    // Prepare the error message value used by later page sections.
+    var errorMessage = TempData["ErrorMessage"] as string;
+}
+
+@* Render this section only when the current model or workflow state satisfies the condition. *@
+@if (!string.IsNullOrWhiteSpace(successMessage) ||
+     !string.IsNullOrWhiteSpace(infoMessage) ||
+     !string.IsNullOrWhiteSpace(errorMessage))
+{
+    <section class="flash-messages" aria-label="Page messages">
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (!string.IsNullOrWhiteSpace(successMessage))
+        {
+            <div class="alert alert-success alert-dismissible fade show"
+                 role="status"
+                 aria-live="polite">
+                @successMessage
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert"
+                        aria-label="Close success message"></button>
+            </div>
+        }
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (!string.IsNullOrWhiteSpace(infoMessage))
+        {
+            <div class="alert alert-info alert-dismissible fade show"
+                 role="status"
+                 aria-live="polite">
+                @infoMessage
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert"
+                        aria-label="Close information message"></button>
+            </div>
+        }
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="alert alert-danger alert-dismissible fade show"
+                 role="alert"
+                 aria-live="assertive">
+                @errorMessage
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert"
+                        aria-label="Close error message"></button>
+            </div>
+        }
+    </section>
+}

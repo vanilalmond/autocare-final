@@ -1,0 +1,263 @@
+@*
+    Page purpose:
+    Displays the main admin invoice payments list, filters, paging controls, and navigation actions.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminInvoicePayments.AdminInvoicesListViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model AutoCare.ViewModels.AdminInvoicePayments.AdminInvoicesListViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Invoice Management";
+
+    // Purpose: Computes invoice badge class so repeated display rules remain consistent.
+    string InvoiceBadgeClass(InvoiceStatus status) => status switch
+    {
+        InvoiceStatus.Paid => "text-bg-success",
+        InvoiceStatus.Issued => "text-bg-primary",
+        InvoiceStatus.Void => "text-bg-secondary",
+        _ => "text-bg-warning"
+    };
+
+    // Purpose: Computes payment badge class so repeated display rules remain consistent.
+    string PaymentBadgeClass(PaymentTransactionStatus status) => status switch
+    {
+        PaymentTransactionStatus.Succeeded => "text-bg-success",
+        PaymentTransactionStatus.Pending => "text-bg-warning",
+        PaymentTransactionStatus.Failed => "text-bg-danger",
+        _ => "text-bg-secondary"
+    };
+
+    // Purpose: Computes page url so repeated display rules remain consistent.
+    string PageUrl(int pageIndex)
+    {
+        return Url.Action(
+            "Index",
+            new
+            {
+                status = Model.SelectedStatus,
+                pageNumber = pageIndex
+            }
+        ) ?? "#";
+    }
+
+    // Prepare the total value on page value used by later page sections.
+    var totalValueOnPage = Model.Invoices.Sum(invoice => invoice.TotalAmount);
+}
+
+<section class="dashboard-header">
+    @* Begin the main page content rendered inside the shared AutoCare layout. *@
+    <div class="container py-5">
+        <span class="dashboard-label">ADMIN PORTAL</span>
+        <h1 class="mt-2">Invoice and Payment Management</h1>
+        <p class="mb-0">
+            Issue invoices for completed bookings and process pending manual payment attempts.
+        </p>
+    </div>
+</section>
+
+<div class="container py-5">
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="page-toolbar">
+        <div class="page-toolbar-copy">
+            <h2 class="h3">Invoices</h2>
+            <p>@Model.TotalCount invoice(s) match the selected status filter.</p>
+        </div>
+
+        <div class="admin-action-strip">
+            <a asp-action="CreateInvoice" class="btn btn-primary">+ Create Invoice</a>
+            <a asp-action="PaymentQueue" class="btn btn-outline-primary">Payment Queue</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="metric-card">
+                <p class="metric-card-label">Matching Invoices</p>
+                <p class="metric-card-value">@Model.TotalCount</p>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="metric-card">
+                <p class="metric-card-label">Value on This Page</p>
+                <p class="metric-card-value">MYR @totalValueOnPage.ToString("N2")</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="filter-card mb-4">
+        @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+        <form method="get" class="row g-3 align-items-end" data-filter-summary>
+            <div class="col-md-4">
+                <label for="status" class="form-label">Invoice Status</label>
+                <select id="status" name="status" class="form-select">
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!Model.SelectedStatus.HasValue)
+                    {
+                        <option value="" selected>All statuses</option>
+                    }
+                    else
+                    {
+                        <option value="">All statuses</option>
+                    }
+
+                    @* Render one interface item for each record supplied by the controller. *@
+                    @foreach (var invoiceStatus in Enum.GetValues<InvoiceStatus>())
+                    {
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (Model.SelectedStatus == invoiceStatus)
+                        {
+                            <option value="@invoiceStatus" selected>@invoiceStatus</option>
+                        }
+                        else
+                        {
+                            <option value="@invoiceStatus">@invoiceStatus</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary">Apply Filter</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (!Model.Invoices.Any())
+    {
+        <div class="content-card empty-state">
+            <div class="dashboard-card-icon">🧾</div>
+            <h2 class="h4">No invoices found</h2>
+            <p class="text-muted">Create an invoice after a service booking is completed.</p>
+            <a asp-action="CreateInvoice" class="btn btn-primary">Create Invoice</a>
+        </div>
+    }
+    else
+    {
+        <div class="content-card">
+            <div class="content-card-header">
+                <h2 class="h5">Invoice Records</h2>
+                <p>Open an invoice to review line items and related payment attempts.</p>
+            </div>
+
+            <div class="table-responsive">
+                @* Present the supplied records in a structured table for scanning and comparison. *@
+                <table class="table align-middle mb-0" data-table-title="Invoice records">
+                    <thead>
+                        <tr>
+                            <th>Invoice</th>
+                            <th>Customer / Vehicle</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Latest Payment</th>
+                            <th class="text-end"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @* Render one interface item for each record supplied by the controller. *@
+                        @foreach (var invoice in Model.Invoices)
+                        {
+                            var latestPayment = invoice.PaymentTransactions
+                                .OrderByDescending(payment => payment.CreatedAt)
+                                .FirstOrDefault();
+
+                            <tr>
+                                <td>
+                                    <span class="data-row-title">@invoice.InvoiceNumber</span>
+                                    <span class="data-row-subtitle">@invoice.Booking.BookingReference</span>
+                                </td>
+                                <td>
+                                    <span class="data-row-title">@invoice.Booking.CustomerUser.FullName</span>
+                                    <span class="data-row-subtitle">@invoice.Booking.Vehicle.RegistrationNumber</span>
+                                </td>
+                                <td>
+                                    <span class="data-row-title">
+                                        @invoice.CurrencyCode @(invoice.TotalAmount.ToString("N2"))
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge @InvoiceBadgeClass(invoice.Status)">@invoice.Status</span>
+                                </td>
+                                <td>
+                                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                    @if (latestPayment is null)
+                                    {
+                                        <span class="text-muted">No payment attempt</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge @PaymentBadgeClass(latestPayment.Status)">
+                                            @latestPayment.Status
+                                        </span>
+                                        <span class="data-row-subtitle">
+                                            @latestPayment.PaymentAttemptReference
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-end list-action-cell">
+                                    <a asp-action="Details"
+                                       asp-route-invoiceId="@invoice.InvoiceId"
+                                       class="btn btn-outline-primary btn-sm">
+                                        View
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (Model.TotalPages > 1)
+        {
+            @* Provide navigation controls for moving between related records or result pages. *@
+            <nav class="mt-4" aria-label="Invoice pages">
+                <ul class="pagination">
+                    <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(Model.PageNumber - 1)">Previous</a>
+                    </li>
+
+                    @for (var pageIndex = 1; pageIndex <= Model.TotalPages; pageIndex++)
+                    {
+                        <li class="page-item @(pageIndex == Model.PageNumber ? "active" : "")">
+                            <a class="page-link" href="@PageUrl(pageIndex)">@pageIndex</a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(Model.PageNumber + 1)">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    }
+</div>

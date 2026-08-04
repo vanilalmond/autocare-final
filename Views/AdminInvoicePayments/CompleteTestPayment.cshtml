@@ -1,0 +1,107 @@
+@*
+    Page purpose:
+    Confirms completion of an administrative test payment.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminInvoicePayments.CompleteTestPaymentViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.AdminInvoicePayments.CompleteTestPaymentViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Complete Test Payment";
+
+    // Prepare the payment value used by later page sections.
+    var payment = Model.Payment;
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex flex-column flex-lg-row justify-content-between
+                        align-items-lg-center gap-3 mb-4">
+                <div>
+                    <h1 class="h2 mb-1">Complete TEST_MANUAL Payment</h1>
+                    <p class="text-muted mb-0">
+                        @payment.PaymentAttemptReference
+                        · @payment.Invoice.InvoiceNumber
+                    </p>
+                </div>
+
+                <a asp-action="PaymentDetails"
+                   asp-route-paymentTransactionId="@payment.PaymentTransactionId"
+                   class="btn btn-outline-secondary">
+                    Back
+                </a>
+            </div>
+
+            <div class="dashboard-card">
+                <aside class="test-mode-callout" role="status" aria-live="polite">
+                    <strong>Completing a manual test payment</strong>
+                    <p>
+                        This action changes the payment attempt to <strong>Succeeded</strong>
+                        and marks invoice <strong>@payment.Invoice.InvoiceNumber</strong> as paid.
+                    </p>
+                </aside>
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-6 text-muted">Customer</dt>
+                    <dd class="col-sm-6">@payment.Invoice.Booking.CustomerUser.FullName</dd>
+
+                    <dt class="col-sm-6 text-muted">Invoice Total</dt>
+                    <dd class="col-sm-6 fw-semibold">
+                        @payment.CurrencyCode @(payment.Amount.ToString("N2"))
+                    </dd>
+                </dl>
+
+                @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+                <form method="post" data-submit-once>
+                    @Html.AntiForgeryToken()
+                    <input asp-for="PaymentTransactionId" type="hidden" />
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="validation-summary text-danger mb-3"
+                         role="alert"
+                         aria-live="assertive"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="ProviderPaymentReference"
+                               class="form-label"></label>
+                        <input asp-for="ProviderPaymentReference"
+                               class="form-control"
+                               placeholder="Optional. A TEST- reference is generated when empty." />
+                        <span asp-validation-for="ProviderPaymentReference"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                        <button type="submit"
+                                class="btn btn-success"
+                                data-submitting-label="Completing payment…">
+                            Confirm Successful Payment
+                        </button>
+
+                        <a asp-action="PaymentDetails"
+                           asp-route-paymentTransactionId="@payment.PaymentTransactionId"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Load page-specific validation or JavaScript after the shared layout scripts. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,96 @@
+@*
+    Page purpose:
+    Collects a mechanic's work-progress action, notes, and related service information.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.Mechanic.MechanicWorkNotesViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.Mechanic.MechanicWorkNotesViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = Model.ActionTitle;
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="page-toolbar">
+                <div class="page-toolbar-copy">
+                    <span class="section-eyebrow">MECHANIC WORK ORDER</span>
+                    <h1 class="h2 mt-2">@Model.ActionTitle</h1>
+                    <p>@Model.BookingReference · @Model.VehicleRegistrationNumber</p>
+                </div>
+
+                <a asp-action="Details"
+                   asp-route-bookingId="@Model.BookingId"
+                   class="btn btn-outline-secondary">
+                    Back to Work Order
+                </a>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="action-panel mb-4">
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (Model.IsCompletionAction)
+                    {
+                        <strong>Completion action</strong>
+                        <p class="mb-0 mt-1 text-muted">
+                            Completing this service records the final progress update.
+                            Approved repair-recommendation parts will be deducted from inventory.
+                        </p>
+                    }
+                    else
+                    {
+                        <strong>Progress update</strong>
+                        <p class="mb-0 mt-1 text-muted">
+                            @Model.ActionDescription
+                        </p>
+                    }
+                </div>
+
+                @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+                <form method="post">
+                    <input asp-for="BookingId" type="hidden" />
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger mb-3"></div>
+
+                    <label asp-for="Notes" class="form-label"></label>
+                    <textarea asp-for="Notes"
+                              class="form-control"
+                              rows="6"
+                              placeholder="Describe the work completed, findings, or next steps."></textarea>
+                    <span asp-validation-for="Notes"
+                          class="text-danger"></span>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                        <button type="submit"
+                                class="btn @(Model.IsCompletionAction ? "btn-success" : "btn-primary")">
+                            @Model.SubmitButtonText
+                        </button>
+
+                        <a asp-action="Details"
+                           asp-route-bookingId="@Model.BookingId"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Load page-specific validation or JavaScript after the shared layout scripts. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

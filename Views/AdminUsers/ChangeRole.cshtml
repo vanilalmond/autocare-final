@@ -1,0 +1,105 @@
+@*
+    Page purpose:
+    Collects an administrator's request to change a staff member's application role.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminUsers.ChangeUserRoleViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Common.Constants
+@model AutoCare.ViewModels.AdminUsers.ChangeUserRoleViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Change User Role";
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h2 mb-1">Change User Role</h1>
+                    <p class="text-muted mb-0">
+                        @Model.FullName · @Model.Email
+                    </p>
+                </div>
+
+                <a asp-action="Details"
+                   asp-route-userId="@Model.UserId"
+                   class="btn btn-outline-secondary">
+                    Back
+                </a>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="alert alert-warning">
+                    Changing a role removes the existing primary role.
+                    A mechanic cannot be moved to another role while they have active work or service-centre assignments.
+                </div>
+
+                @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+                <form method="post">
+                    <input asp-for="UserId" type="hidden" />
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger mb-3"></div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label">Account Status</label>
+                            <input value="@(Model.IsActive ? "Active" : "Inactive")"
+                                   class="form-control"
+                                   readonly />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Current Role</label>
+                            <input value="@string.Join(", ", Model.CurrentRoles)"
+                                   class="form-control"
+                                   readonly />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Role" class="form-label"></label>
+
+                        <select asp-for="Role" class="form-select">
+                            <option value="@AppRoles.Customer">Customer</option>
+                            <option value="@AppRoles.Admin">Admin</option>
+                            <option value="@AppRoles.Mechanic">Mechanic</option>
+                            <option value="@AppRoles.Manager">Manager</option>
+                        </select>
+
+                        <span asp-validation-for="Role"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-primary">
+                            Save Role
+                        </button>
+
+                        <a asp-action="Details"
+                           asp-route-userId="@Model.UserId"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Load page-specific validation or JavaScript after the shared layout scripts. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

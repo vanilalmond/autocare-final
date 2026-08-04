@@ -1,0 +1,182 @@
+@*
+    Page purpose:
+    Displays the complete admin service catalogue record and the actions currently allowed by its workflow state.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminServiceCatalogue.AdminServiceTypeDetailsViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.AdminServiceCatalogue.AdminServiceTypeDetailsViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Service Type Details";
+
+    // Prepare the service type value used by later page sections.
+    var serviceType = Model.ServiceType;
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    <div class="d-flex flex-column flex-xl-row justify-content-between
+                align-items-xl-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1">@serviceType.Name</h1>
+            <p class="text-muted mb-0">
+                @serviceType.ServiceCode · @serviceType.Category
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Edit"
+               asp-route-serviceTypeId="@serviceType.ServiceTypeId"
+               class="btn btn-primary">
+                Edit Service
+            </a>
+
+            <a asp-action="Index"
+               class="btn btn-outline-secondary">
+                Back to Catalogue
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Service Details</h2>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-muted">Service Code</dt>
+                    <dd class="col-sm-7">@serviceType.ServiceCode</dd>
+
+                    <dt class="col-sm-5 text-muted">Category</dt>
+                    <dd class="col-sm-7">@serviceType.Category</dd>
+
+                    <dt class="col-sm-5 text-muted">Estimated Duration</dt>
+                    <dd class="col-sm-7">
+                        @serviceType.EstimatedDurationMinutes minutes
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Base Price</dt>
+                    <dd class="col-sm-7">
+                        MYR @(serviceType.BasePrice.ToString("N2"))
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Created</dt>
+                    <dd class="col-sm-7">
+                        @(serviceType.CreatedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Last Updated</dt>
+                    <dd class="col-sm-7">
+                        @(serviceType.UpdatedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Availability</h2>
+
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (serviceType.IsActive)
+                {
+                    <span class="badge text-bg-success mb-3">Active</span>
+                    <p class="text-muted">
+                        Customers can select this service for new bookings.
+                    </p>
+
+                    @* Submit the deactivate operation using model binding and anti-forgery protection. *@
+                    <form asp-action="Deactivate"
+                          method="post">
+                        <input type="hidden"
+                               name="serviceTypeId"
+                               value="@serviceType.ServiceTypeId" />
+                        <button type="submit"
+                                class="btn btn-outline-danger">
+                            Deactivate Service
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <span class="badge text-bg-secondary mb-3">Inactive</span>
+                    <p class="text-muted">
+                        Customers cannot select this service for new bookings.
+                        Existing bookings retain their stored service details.
+                    </p>
+
+                    @* Submit the activate operation using model binding and anti-forgery protection. *@
+                    <form asp-action="Activate"
+                          method="post">
+                        <input type="hidden"
+                               name="serviceTypeId"
+                               value="@serviceType.ServiceTypeId" />
+                        <button type="submit"
+                                class="btn btn-success">
+                            Activate Service
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-card mb-4">
+        <h2 class="h4 mb-3">Customer-Facing Description</h2>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (string.IsNullOrWhiteSpace(serviceType.Description))
+        {
+            <p class="text-muted mb-0">
+                No description has been provided.
+            </p>
+        }
+        else
+        {
+            <p class="mb-0">@serviceType.Description</p>
+        }
+    </div>
+
+    <div class="dashboard-card">
+        <h2 class="h4 mb-3">Booking Usage</h2>
+        <p class="mb-0">
+            This service type appears in <strong>@Model.BookingUsageCount</strong>
+            saved booking item(s).
+        </p>
+    </div>
+</div>

@@ -1,0 +1,117 @@
+@*
+    Page purpose:
+    Renders the reusable vehicle form partial used by the customer vehicles interface.
+
+    Developer guidance:
+    A parent Razor view includes this partial to keep shared interface markup and behavior in one place.
+
+    Model contract:
+    AutoCare.ViewModels.Vehicles.VehicleFormViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.Vehicles.VehicleFormViewModel
+
+<input asp-for="VehicleId" type="hidden" />
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="RegistrationNumber" class="form-label"></label>
+
+        <input asp-for="RegistrationNumber"
+               class="form-control text-uppercase"
+               placeholder="Example: VBD 2026" />
+
+        <span asp-validation-for="RegistrationNumber"
+              class="text-danger">
+        </span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Vin" class="form-label"></label>
+
+        <input asp-for="Vin"
+               class="form-control text-uppercase"
+               placeholder="Optional 17-character VIN" />
+
+        <span asp-validation-for="Vin"
+              class="text-danger">
+        </span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Manufacturer" class="form-label"></label>
+
+        <input asp-for="Manufacturer"
+               class="form-control"
+               placeholder="Example: Toyota" />
+
+        <span asp-validation-for="Manufacturer"
+              class="text-danger">
+        </span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="Model" class="form-label"></label>
+
+        <input asp-for="Model"
+               class="form-control"
+               placeholder="Example: Corolla" />
+
+        <span asp-validation-for="Model"
+              class="text-danger">
+        </span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Variant" class="form-label"></label>
+
+        <input asp-for="Variant"
+               class="form-control"
+               placeholder="Optional" />
+
+        <span asp-validation-for="Variant"
+              class="text-danger">
+        </span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="ModelYear" class="form-label"></label>
+
+        <input asp-for="ModelYear"
+               class="form-control"
+               placeholder="Example: 2024" />
+
+        <span asp-validation-for="ModelYear"
+              class="text-danger">
+        </span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Colour" class="form-label"></label>
+
+        <input asp-for="Colour"
+               class="form-control"
+               placeholder="Optional" />
+
+        <span asp-validation-for="Colour"
+              class="text-danger">
+        </span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="MileageKm" class="form-label"></label>
+
+        <input asp-for="MileageKm"
+               class="form-control"
+               placeholder="Optional" />
+
+        <span asp-validation-for="MileageKm"
+              class="text-danger">
+        </span>
+    </div>
+</div>

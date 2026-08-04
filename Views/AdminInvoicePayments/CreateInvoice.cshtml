@@ -1,0 +1,110 @@
+@*
+    Page purpose:
+    Collects the information required for an administrator to create an invoice.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminInvoicePayments.CompletedBookingsForInvoiceViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.AdminInvoicePayments.CompletedBookingsForInvoiceViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Create Invoice";
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    <div class="d-flex flex-column flex-lg-row justify-content-between
+                align-items-lg-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1">Create Invoice</h1>
+            <p class="text-muted mb-0">
+                Select a completed booking that has not already been invoiced.
+            </p>
+        </div>
+
+        <a asp-action="Index"
+           class="btn btn-outline-secondary">
+            Back to Invoices
+        </a>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (!Model.Bookings.Any())
+    {
+        <div class="dashboard-card text-center py-5">
+            <div class="dashboard-card-icon">✅</div>
+            <h3>No eligible bookings</h3>
+            <p class="text-muted mb-0">
+                Every completed booking already has an invoice, or no booking has been completed yet.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive dashboard-card p-0 overflow-hidden">
+            @* Present the supplied records in a structured table for scanning and comparison. *@
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Booking</th>
+                        <th>Customer</th>
+                        <th>Vehicle</th>
+                        <th>Service Total</th>
+                        <th>Completed</th>
+                        <th class="text-end"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @* Render one interface item for each record supplied by the controller. *@
+                    @foreach (var booking in Model.Bookings)
+                    {
+                        var subtotal = booking.BookingServiceItems.Sum(
+                            item => item.BasePriceAtBooking
+                        );
+
+                        <tr>
+                            <td><strong>@booking.BookingReference</strong></td>
+                            <td>
+                                @booking.CustomerUser.FullName
+                                <span class="d-block small text-muted">
+                                    @booking.CustomerUser.Email
+                                </span>
+                            </td>
+                            <td>@booking.Vehicle.RegistrationNumber</td>
+                            <td>MYR @(subtotal.ToString("N2"))</td>
+                            <td>@(booking.UpdatedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))</td>
+                            <td class="text-end">
+                                <a asp-action="CreateInvoiceForBooking"
+                                   asp-route-bookingId="@booking.BookingId"
+                                   class="btn btn-primary btn-sm">
+                                    Prepare Invoice
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

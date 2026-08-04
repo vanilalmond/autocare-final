@@ -1,0 +1,99 @@
+@*
+    Page purpose:
+    Starts a customer payment attempt for an issued invoice.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.CustomerInvoices.CreateCustomerPaymentAttemptViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.CustomerInvoices.CreateCustomerPaymentAttemptViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Confirm Payment Attempt";
+
+    // Prepare the invoice value used by later page sections.
+    var invoice = Model.InvoiceSummary.Invoice;
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex flex-column flex-lg-row justify-content-between
+                        align-items-lg-center gap-3 mb-4">
+                <div>
+                    <h1 class="h2 mb-1">Confirm Payment Attempt</h1>
+                    <p class="text-muted mb-0">
+                        Invoice @invoice.InvoiceNumber
+                        · Booking @invoice.Booking.BookingReference
+                    </p>
+                </div>
+
+                <a asp-action="Details"
+                   asp-route-invoiceId="@invoice.InvoiceId"
+                   class="btn btn-outline-secondary">
+                    Back to Invoice
+                </a>
+            </div>
+
+            <div class="dashboard-card">
+                <aside class="test-mode-callout" role="status" aria-live="polite">
+                    <strong>Manual test payment only</strong>
+                    <p>
+                        This development workflow creates a <strong>TEST_MANUAL</strong>
+                        payment attempt. An administrator processes the payment attempt
+                        as succeeded or failed from the admin payment workflow.
+                    </p>
+                </aside>
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-6 text-muted">Invoice Number</dt>
+                    <dd class="col-sm-6">@invoice.InvoiceNumber</dd>
+
+                    <dt class="col-sm-6 text-muted">Vehicle</dt>
+                    <dd class="col-sm-6">
+                        @invoice.Booking.Vehicle.RegistrationNumber
+                    </dd>
+
+                    <dt class="col-sm-6 text-muted">Amount</dt>
+                    <dd class="col-sm-6 fw-semibold">
+                        @invoice.CurrencyCode @invoice.TotalAmount.ToString("N2")
+                    </dd>
+                </dl>
+
+                @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+                <form method="post" data-submit-once>
+                    @Html.AntiForgeryToken()
+                    <input asp-for="InvoiceId" type="hidden" />
+                    <input asp-for="IdempotencyKey" type="hidden" />
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="validation-summary text-danger mb-3"
+                         role="alert"
+                         aria-live="assertive"></div>
+
+                    <div class="d-flex flex-wrap gap-2 pt-3 border-top">
+                        <button type="submit"
+                                class="btn btn-primary"
+                                data-submitting-label="Creating payment attempt…">
+                            Create Payment Attempt
+                        </button>
+
+                        <a asp-action="Details"
+                           asp-route-invoiceId="@invoice.InvoiceId"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

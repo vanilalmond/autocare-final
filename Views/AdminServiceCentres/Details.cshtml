@@ -1,0 +1,294 @@
+@*
+    Page purpose:
+    Displays the complete admin service centres record and the actions currently allowed by its workflow state.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminServiceCentres.ServiceCentreDetailsViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.AdminServiceCentres.ServiceCentreDetailsViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Service Centre Details";
+
+    // Prepare the centre value used by later page sections.
+    var centre = Model.ServiceCentre;
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    <div class="d-flex flex-column flex-xl-row justify-content-between
+                align-items-xl-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1">@centre.Name</h1>
+            <p class="text-muted mb-0">
+                @centre.City
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (!string.IsNullOrWhiteSpace(centre.State))
+                {
+                    <span>, @centre.State</span>
+                }
+                · @centre.Country
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Edit"
+               asp-route-serviceCentreId="@centre.ServiceCentreId"
+               class="btn btn-outline-primary">
+                Edit Centre
+            </a>
+
+            @* Submit the change status operation using model binding and anti-forgery protection. *@
+            <form asp-action="ChangeStatus"
+                  method="post"
+                  class="d-inline">
+                <input type="hidden"
+                       name="serviceCentreId"
+                       value="@centre.ServiceCentreId" />
+                <input type="hidden"
+                       name="isActive"
+                       value="@(!centre.IsActive)" />
+
+                <button type="submit"
+                        class="btn @(centre.IsActive ? "btn-outline-danger" : "btn-success")"
+                        onclick="return confirm('Change this service centre status?');">
+                    @(centre.IsActive ? "Deactivate Centre" : "Activate Centre")
+                </button>
+            </form>
+
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                Back to Centres
+            </a>
+        </div>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (!centre.IsActive)
+    {
+        <div class="alert alert-warning">
+            This service centre is inactive. Mechanics cannot be assigned until the centre is activated.
+        </div>
+    }
+
+    <div class="row g-4 mb-5">
+        <div class="col-lg-7">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Centre Information</h2>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Address</dt>
+                    <dd class="col-sm-8">
+                        @centre.AddressLine1
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (!string.IsNullOrWhiteSpace(centre.AddressLine2))
+                        {
+                            <br />
+                            @centre.AddressLine2
+                        }
+                        <br />
+                        @centre.PostalCode @centre.City
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (!string.IsNullOrWhiteSpace(centre.State))
+                        {
+                            <span>, @centre.State</span>
+                        }
+                        <br />
+                        @centre.Country
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted">Contact Number</dt>
+                    <dd class="col-sm-8">@centre.ContactNumber</dd>
+
+                    <dt class="col-sm-4 text-muted">Email</dt>
+                    <dd class="col-sm-8">
+                        @(string.IsNullOrWhiteSpace(centre.Email) ? "—" : centre.Email)
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted">Operating Hours</dt>
+                    <dd class="col-sm-8">
+                        @centre.OpeningTime.ToString("hh:mm tt")
+                        –
+                        @centre.ClosingTime.ToString("hh:mm tt")
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted">Status</dt>
+                    <dd class="col-sm-8">
+                        <span class="badge @(centre.IsActive ? "text-bg-success" : "text-bg-secondary")">
+                            @(centre.IsActive ? "Active" : "Inactive")
+                        </span>
+                    </dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Mechanic Eligibility</h2>
+                <div class="fs-2 fw-semibold">@Model.MechanicAssignments.Count</div>
+                <p class="text-muted mb-0">
+                    mechanic(s) currently eligible for booking assignment at this centre.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <section>
+        <div class="d-flex flex-column flex-lg-row justify-content-between
+                    align-items-lg-center gap-3 mb-3">
+            <div>
+                <h2 class="h3 mb-1">Assigned Mechanics</h2>
+                <p class="text-muted mb-0">
+                    Only assigned mechanics appear as eligible options during booking assignment.
+                </p>
+            </div>
+        </div>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (Model.CanAssignMechanics)
+        {
+            <div class="dashboard-card mb-4">
+                @* Submit the assign mechanic operation using model binding and anti-forgery protection. *@
+                <form asp-action="AssignMechanic"
+                      method="post"
+                      class="row g-3 align-items-end">
+                    <input type="hidden"
+                           name="serviceCentreId"
+                           value="@centre.ServiceCentreId" />
+
+                    <div class="col-lg-8">
+                        <label for="mechanicUserId"
+                               class="form-label">
+                            Available Mechanic
+                        </label>
+
+                        <select id="mechanicUserId"
+                                name="mechanicUserId"
+                                class="form-select">
+                            <option value="">Select a mechanic</option>
+                            @* Render one interface item for each record supplied by the controller. *@
+                            @foreach (var mechanic in Model.AvailableMechanics)
+                            {
+                                <option value="@mechanic.Id">
+                                    @mechanic.FullName · @mechanic.Email
+                                </option>
+                            }
+                        </select>
+
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (!Model.AvailableMechanics.Any())
+                        {
+                            <div class="form-text">
+                                No unassigned active mechanic accounts are currently available.
+                            </div>
+                        }
+                    </div>
+
+                    <div class="col-lg-4">
+                        <button type="submit"
+                                class="btn btn-primary"
+                                disabled="@(!Model.AvailableMechanics.Any())">
+                            Assign Mechanic
+                        </button>
+                    </div>
+                </form>
+            </div>
+        }
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (!Model.MechanicAssignments.Any())
+        {
+            <div class="dashboard-card text-center py-5">
+                <div class="dashboard-card-icon">🔧</div>
+                <h3>No mechanics assigned</h3>
+                <p class="text-muted mb-0">
+                    Assign an active mechanic to make them eligible for booking assignment at this centre.
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive dashboard-card p-0 overflow-hidden">
+                @* Present the supplied records in a structured table for scanning and comparison. *@
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Mechanic</th>
+                            <th>Assigned At</th>
+                            <th class="text-end"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @* Render one interface item for each record supplied by the controller. *@
+                        @foreach (var assignment in Model.MechanicAssignments)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@assignment.MechanicUser.FullName</strong>
+                                    <span class="d-block small text-muted">
+                                        @assignment.MechanicUser.Email
+                                    </span>
+                                </td>
+                                <td>
+                                    @assignment.AssignedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt")
+                                </td>
+                                <td class="text-end">
+                                    @* Submit the remove mechanic operation using model binding and anti-forgery protection. *@
+                                    <form asp-action="RemoveMechanic"
+                                          method="post"
+                                          class="d-inline">
+                                        <input type="hidden"
+                                               name="serviceCentreId"
+                                               value="@centre.ServiceCentreId" />
+                                        <input type="hidden"
+                                               name="mechanicUserId"
+                                               value="@assignment.MechanicUserId" />
+
+                                        <button type="submit"
+                                                class="btn btn-outline-danger btn-sm"
+                                                onclick="return confirm('Remove this mechanic from the service centre? This is blocked when they still have assigned or in-progress bookings here.');">
+                                            Remove
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

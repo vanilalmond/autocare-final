@@ -1,0 +1,135 @@
+@page
+@model AutoCare.Areas.Identity.Pages.Account.LoginModel
+
+@* Page overview: Renders the AutoCare sign-in form, validation feedback, persistent-login option, and registration/password-recovery navigation.
+   Sensitive decisions, validation, and persistence remain in the PageModel; this file controls presentation and form binding only. *@
+@{
+    ViewData["Title"] = "Sign In";
+}
+
+<section class="account-page">
+    <div class="container">
+        <div class="row align-items-center justify-content-center g-5">
+            <div class="col-lg-6">
+                <div class="account-intro">
+                    <span class="section-eyebrow">AUTOCARE PORTAL</span>
+
+                    <h1 class="mt-3">Sign in and continue where you left off.</h1>
+
+                    <p class="mt-4">
+                        Access your role-based AutoCare workspace for service booking,
+                        repair tracking, invoices, payments, and operations management.
+                    </p>
+
+                    <div class="account-benefit-list">
+                        <div class="account-benefit">
+                            <span class="account-benefit-icon">✓</span>
+                            <div>
+                                <strong>Customers</strong>
+                                <span>Manage vehicles, bookings, payments, reminders, and feedback.</span>
+                            </div>
+                        </div>
+
+                        <div class="account-benefit">
+                            <span class="account-benefit-icon">✓</span>
+                            <div>
+                                <strong>Staff members</strong>
+                                <span>Use the role assigned by the administrator for mechanic, manager, or admin work.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="account-card">
+                    <h2 class="h3">Welcome Back</h2>
+                    <p class="account-card-subtitle">
+                        Enter the email and password for your AutoCare account.
+                    </p>
+
+                    @* Render this section only when the PageModel state requires the related message or control. *@
+                    @if (TempData["SuccessMessage"] is string successMessage)
+                    {
+                        <div class="alert alert-success" role="status" aria-live="polite">
+                            @successMessage
+                        </div>
+                    }
+
+                    @* Primary form posts the bound PageModel values and includes antiforgery protection through Razor form tag helpers. *@
+                    <form id="account"
+                          method="post"
+                          asp-route-returnUrl="@Model.ReturnUrl"
+                          data-submit-once>
+                        @* Display model-level validation and service errors returned by the PageModel. *@
+                        <div asp-validation-summary="ModelOnly"
+                             class="validation-summary text-danger mb-3"
+                             role="alert"
+                             aria-live="assertive">
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Input.Email"
+                                   class="form-label"></label>
+                            @* Bind this control to the strongly typed input model so names, values, and validation metadata stay consistent. *@
+                            <input asp-for="Input.Email"
+                                   class="form-control"
+                                   autocomplete="username"
+                                   placeholder="name@example.com" />
+                            <span asp-validation-for="Input.Email"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Input.Password"
+                                   class="form-label"></label>
+                            @* Bind this control to the strongly typed input model so names, values, and validation metadata stay consistent. *@
+                            <input asp-for="Input.Password"
+                                   class="form-control"
+                                   autocomplete="current-password"
+                                   placeholder="Enter your password" />
+                            <span asp-validation-for="Input.Password"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div class="form-check">
+                                @* Bind this control to the strongly typed input model so names, values, and validation metadata stay consistent. *@
+                                <input asp-for="Input.RememberMe"
+                                       class="form-check-input" />
+                                <label asp-for="Input.RememberMe"
+                                       class="form-check-label"></label>
+                            </div>
+
+                            <a asp-page="./ForgotPassword"
+                               class="small">
+                                Forgot password?
+                            </a>
+                        </div>
+
+                        <button id="login-submit"
+                                type="submit"
+                                class="btn btn-primary w-100"
+                                data-submitting-label="Signing in…">
+                            Sign In
+                        </button>
+                    </form>
+
+                    <div class="account-divider">New to AutoCare?</div>
+
+                    <p class="account-footer-link text-center mb-0">
+                        <a asp-page="./Register"
+                           asp-route-returnUrl="@Model.ReturnUrl">
+                            Create a customer account
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* Load client-side validation or page-specific behavior after the form markup. Server-side validation remains authoritative. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

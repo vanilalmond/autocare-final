@@ -1,0 +1,195 @@
+@*
+    Page purpose:
+    Renders the reusable form fields shared by create and edit operations in admin service centres.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminServiceCentres.ServiceCentreFormViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.AdminServiceCentres.ServiceCentreFormViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = Model.IsEdit
+        ? "Edit Service Centre"
+        : "Add Service Centre";
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-xl-9">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h2 mb-1">
+                        @(Model.IsEdit ? "Edit Service Centre" : "Add Service Centre")
+                    </h1>
+                    <p class="text-muted mb-0">
+                        Service centres can only be deactivated after active bookings are resolved.
+                    </p>
+                </div>
+
+                <a asp-action="@(Model.IsEdit ? "Details" : "Index")"
+                   asp-route-serviceCentreId="@Model.ServiceCentreId"
+                   class="btn btn-outline-secondary">
+                    Back
+                </a>
+            </div>
+
+            <div class="dashboard-card">
+                @* Submit the @(model.is edit ?  operation using model binding and anti-forgery protection. *@
+                <form method="post"
+                      asp-action="@(Model.IsEdit ? "Edit" : "Create")">
+                    <input asp-for="ServiceCentreId" type="hidden" />
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger mb-3"></div>
+
+                    <h2 class="h5 mb-3">Centre Details</h2>
+
+                    <div class="row g-3">
+                        <div class="col-md-7">
+                            <label asp-for="Name" class="form-label"></label>
+                            <input asp-for="Name"
+                                   class="form-control"
+                                   placeholder="Example: AutoCare Balakong" />
+                            <span asp-validation-for="Name"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-5">
+                            <label asp-for="ContactNumber"
+                                   class="form-label"></label>
+                            <input asp-for="ContactNumber"
+                                   class="form-control"
+                                   placeholder="Example: +60 3-0000 0000" />
+                            <span asp-validation-for="ContactNumber"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-8">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email"
+                                   class="form-control"
+                                   placeholder="Optional centre email" />
+                            <span asp-validation-for="Email"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Current Status</label>
+                            <input class="form-control"
+                                   value="@(Model.IsActive ? "Active" : "Inactive")"
+                                   readonly />
+                        </div>
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <h2 class="h5 mb-3">Address</h2>
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label asp-for="AddressLine1"
+                                   class="form-label"></label>
+                            <input asp-for="AddressLine1"
+                                   class="form-control" />
+                            <span asp-validation-for="AddressLine1"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="AddressLine2"
+                                   class="form-label"></label>
+                            <input asp-for="AddressLine2"
+                                   class="form-control" />
+                            <span asp-validation-for="AddressLine2"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="City" class="form-label"></label>
+                            <input asp-for="City" class="form-control" />
+                            <span asp-validation-for="City"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label asp-for="State" class="form-label"></label>
+                            <input asp-for="State" class="form-control" />
+                            <span asp-validation-for="State"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-2">
+                            <label asp-for="PostalCode"
+                                   class="form-label"></label>
+                            <input asp-for="PostalCode"
+                                   class="form-control" />
+                            <span asp-validation-for="PostalCode"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label asp-for="Country"
+                                   class="form-label"></label>
+                            <input asp-for="Country"
+                                   class="form-control" />
+                            <span asp-validation-for="Country"
+                                  class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <h2 class="h5 mb-3">Operating Hours</h2>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label asp-for="OpeningTime"
+                                   class="form-label"></label>
+                            <input asp-for="OpeningTime"
+                                   type="time"
+                                   class="form-control" />
+                            <span asp-validation-for="OpeningTime"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="ClosingTime"
+                                   class="form-label"></label>
+                            <input asp-for="ClosingTime"
+                                   type="time"
+                                   class="form-control" />
+                            <span asp-validation-for="ClosingTime"
+                                  class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-primary">
+                            @(Model.IsEdit ? "Save Changes" : "Create Service Centre")
+                        </button>
+
+                        <a asp-action="@(Model.IsEdit ? "Details" : "Index")"
+                           asp-route-serviceCentreId="@Model.ServiceCentreId"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Load page-specific validation or JavaScript after the shared layout scripts. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

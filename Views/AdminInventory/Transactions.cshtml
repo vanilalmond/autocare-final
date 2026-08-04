@@ -1,0 +1,246 @@
+@*
+    Page purpose:
+    Displays inventory movement history for auditing and operational review.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminInventory.InventoryTransactionsViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model AutoCare.ViewModels.AdminInventory.InventoryTransactionsViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Inventory Transaction History";
+
+    // Purpose: Computes transaction badge class so repeated display rules remain consistent.
+    string TransactionBadgeClass(InventoryTransactionType transactionType) => transactionType switch
+    {
+        InventoryTransactionType.StockIn => "text-bg-success",
+        InventoryTransactionType.AdjustmentIncrease => "text-bg-primary",
+        InventoryTransactionType.AdjustmentDecrease => "text-bg-warning",
+        InventoryTransactionType.Reservation => "text-bg-info",
+        InventoryTransactionType.ReservationRelease => "text-bg-secondary",
+        InventoryTransactionType.StockDeduction => "text-bg-dark",
+        _ => "text-bg-secondary"
+    };
+
+    // Purpose: Computes page url so repeated display rules remain consistent.
+    string PageUrl(int pageIndex)
+    {
+        return Url.Action(
+            "Transactions",
+            new
+            {
+                inventoryId = Model.Inventory.ServiceCentreInventoryId,
+                transactionType = Model.SelectedTransactionType,
+                pageNumber = pageIndex
+            }
+        ) ?? "#";
+    }
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="d-flex flex-column flex-xl-row justify-content-between
+                align-items-xl-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1">Inventory Transaction History</h1>
+            <p class="text-muted mb-0">
+                @Model.Inventory.Part.PartNumber · @Model.Inventory.Part.Name
+                · @Model.Inventory.ServiceCentre.Name
+            </p>
+        </div>
+
+        <a asp-action="ServiceCentreInventory"
+           asp-route-serviceCentreId="@Model.Inventory.ServiceCentreId"
+           class="btn btn-outline-secondary">
+            Back to Inventory
+        </a>
+    </div>
+
+    <div class="dashboard-card mb-4">
+        @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+        <form method="get" class="row g-3 align-items-end">
+            <input type="hidden"
+                   name="inventoryId"
+                   value="@Model.Inventory.ServiceCentreInventoryId" />
+
+            <div class="col-md-4">
+                <label for="transactionType"
+                       class="form-label">
+                    Transaction Type
+                </label>
+
+                <select id="transactionType"
+                        name="transactionType"
+                        class="form-select">
+                    <option value="">All transaction types</option>
+
+                    @* Render one interface item for each record supplied by the controller. *@
+                    @foreach (var transactionType in Enum.GetValues<InventoryTransactionType>())
+                    {
+                        <option value="@transactionType"
+                                selected="@(Model.SelectedTransactionType == transactionType)">
+                            @transactionType
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit"
+                        class="btn btn-outline-primary">
+                    Apply Filter
+                </button>
+
+                <a asp-action="Transactions"
+                   asp-route-inventoryId="@Model.Inventory.ServiceCentreInventoryId"
+                   class="btn btn-outline-secondary">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="dashboard-card">
+                <div class="small text-muted">Physical Stock</div>
+                <div class="fs-3 fw-semibold">@Model.Inventory.QuantityInStock</div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="dashboard-card">
+                <div class="small text-muted">Reserved Stock</div>
+                <div class="fs-3 fw-semibold">@Model.Inventory.ReservedQuantity</div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="dashboard-card">
+                <div class="small text-muted">Available Stock</div>
+                <div class="fs-3 fw-semibold">@Model.Inventory.AvailableQuantity</div>
+            </div>
+        </div>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (!Model.Transactions.Any())
+    {
+        <div class="dashboard-card text-center py-5">
+            <div class="dashboard-card-icon">🧾</div>
+            <h3>No transaction history found</h3>
+            <p class="text-muted mb-0">
+                Stock-in, adjustment, reservation, and deduction events will appear here.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive dashboard-card p-0 overflow-hidden">
+            @* Present the supplied records in a structured table for scanning and comparison. *@
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Physical Change</th>
+                        <th>Reserved Change</th>
+                        <th>After Transaction</th>
+                        <th>Performed By</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @* Render one interface item for each record supplied by the controller. *@
+                    @foreach (var transaction in Model.Transactions)
+                    {
+                        <tr>
+                            <td>
+                                @transaction.CreatedAt.ToAutoCareTime().ToString("dd MMM yyyy")
+                                <span class="d-block small text-muted">
+                                    @transaction.CreatedAt.ToAutoCareTime().ToString("hh:mm tt")
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge @TransactionBadgeClass(transaction.TransactionType)">
+                                    @transaction.TransactionType
+                                </span>
+                            </td>
+                            <td>
+                                @(transaction.QuantityInStockChange > 0 ? "+" : "")
+                                @transaction.QuantityInStockChange
+                            </td>
+                            <td>
+                                @(transaction.ReservedQuantityChange > 0 ? "+" : "")
+                                @transaction.ReservedQuantityChange
+                            </td>
+                            <td>
+                                <strong>Physical:</strong> @transaction.QuantityInStockAfter
+                                <span class="d-block small text-muted">
+                                    Reserved: @transaction.ReservedQuantityAfter
+                                    · Available:
+                                    @(transaction.QuantityInStockAfter - transaction.ReservedQuantityAfter)
+                                </span>
+                            </td>
+                            <td>
+                                @(transaction.PerformedByUser?.FullName ?? "System")
+                            </td>
+                            <td>
+                                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                @if (!string.IsNullOrWhiteSpace(transaction.Notes))
+                                {
+                                    @transaction.Notes
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (Model.TotalPages > 1)
+        {
+            @* Provide navigation controls for moving between related records or result pages. *@
+            <nav class="mt-4" aria-label="Transaction pages">
+                <ul class="pagination">
+                    <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+                        <a class="page-link"
+                           href="@PageUrl(Model.PageNumber - 1)">
+                            Previous
+                        </a>
+                    </li>
+
+                    @for (var pageIndex = 1; pageIndex <= Model.TotalPages; pageIndex++)
+                    {
+                        <li class="page-item @(pageIndex == Model.PageNumber ? "active" : "")">
+                            <a class="page-link" href="@PageUrl(pageIndex)">
+                                @pageIndex
+                            </a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link"
+                           href="@PageUrl(Model.PageNumber + 1)">
+                            Next
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    }
+</div>

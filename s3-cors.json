@@ -1,0 +1,19 @@
+[
+  {
+    "AllowedHeaders": [
+      "Content-Type"
+    ],
+    "AllowedMethods": [
+      "GET",
+      "PUT"
+    ],
+    "AllowedOrigins": [
+      "http://localhost:5173",
+      "REPLACE_WITH_FUTURE_REACT_HTTPS_ORIGIN"
+    ],
+    "ExposeHeaders": [
+      "ETag"
+    ],
+    "MaxAgeSeconds": 300
+  }
+]

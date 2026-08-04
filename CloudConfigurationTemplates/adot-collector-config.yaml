@@ -1,0 +1,43 @@
+# File overview: OpenTelemetry Collector configuration that receives application telemetry and exports it to the configured AWS observability backends.
+# Review environment-specific values, credentials, ports, and host names before deployment.
+
+# Apply only after ADOT Collector is installed on the AWS host.
+# AutoCare sends OTLP traces and metrics to http://127.0.0.1:4317.
+extensions:
+  health_check:
+    endpoint: 127.0.0.1:13133
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 127.0.0.1:4317
+      http:
+        endpoint: 127.0.0.1:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+  batch:
+    timeout: 10s
+
+exporters:
+  awsxray:
+  awsemf:
+    namespace: AutoCare/Service
+    log_group_name: /autocare/cloud/metrics
+    log_stream_name: adot
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [awsxray]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [awsemf]

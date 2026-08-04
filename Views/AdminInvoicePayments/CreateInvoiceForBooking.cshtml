@@ -1,0 +1,152 @@
+@*
+    Page purpose:
+    Creates an invoice specifically for the selected completed booking.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminInvoicePayments.AdminCreateInvoiceViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.AdminInvoicePayments.AdminCreateInvoiceViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Prepare Invoice";
+
+    // Prepare the booking value used by later page sections.
+    var booking = Model.Booking;
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-xl-9">
+            <div class="d-flex flex-column flex-lg-row justify-content-between
+                        align-items-lg-center gap-3 mb-4">
+                <div>
+                    <h1 class="h2 mb-1">Prepare Invoice</h1>
+                    <p class="text-muted mb-0">
+                        @booking.BookingReference
+                        · @booking.CustomerUser.FullName
+                        · @booking.Vehicle.RegistrationNumber
+                    </p>
+                </div>
+
+                <a asp-action="CreateInvoice"
+                   class="btn btn-outline-secondary">
+                    Back
+                </a>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="alert alert-info">
+                    Invoice line items are created from the services recorded on this completed booking.
+                </div>
+
+                <div class="table-responsive mb-4">
+                    @* Present the supplied records in a structured table for scanning and comparison. *@
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Service</th>
+                                <th class="text-end">Price</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @* Render one interface item for each record supplied by the controller. *@
+                            @foreach (var item in booking.BookingServiceItems)
+                            {
+                                <tr>
+                                    <td>@item.ServiceNameSnapshot</td>
+                                    <td class="text-end">
+                                        MYR @(item.BasePriceAtBooking.ToString("N2"))
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th>Service Subtotal</th>
+                                <th class="text-end">
+                                    MYR @(Model.Subtotal.ToString("N2"))
+                                </th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+                <form method="post">
+                    @Html.AntiForgeryToken()
+                    <input asp-for="BookingId" type="hidden" />
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger mb-3"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label asp-for="CurrencyCode"
+                                   class="form-label"></label>
+                            <input asp-for="CurrencyCode"
+                                   class="form-control text-uppercase-input"
+                                   maxlength="3" />
+                            <span asp-validation-for="CurrencyCode"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="TaxAmount"
+                                   class="form-label"></label>
+                            <input asp-for="TaxAmount"
+                                   type="number"
+                                   min="0"
+                                   step="0.01"
+                                   class="form-control" />
+                            <span asp-validation-for="TaxAmount"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Expected Total</label>
+                            <input value="MYR @Model.TotalAmount.ToString("N2")"
+                                   class="form-control"
+                                   readonly />
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Notes"
+                                   class="form-label"></label>
+                            <textarea asp-for="Notes"
+                                      rows="4"
+                                      class="form-control"
+                                      placeholder="Optional invoice note for the customer."></textarea>
+                            <span asp-validation-for="Notes"
+                                  class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-primary">
+                            Create and Issue Invoice
+                        </button>
+
+                        <a asp-action="CreateInvoice"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Load page-specific validation or JavaScript after the shared layout scripts. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

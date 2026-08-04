@@ -1,0 +1,66 @@
+@*
+    Page purpose:
+    Explains that the current authenticated user does not have permission to open the requested resource.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.Models.ErrorViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.Models.ErrorViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Access Denied";
+}
+
+<section class="dashboard-header">
+    @* Begin the main page content rendered inside the shared AutoCare layout. *@
+    <div class="container py-5">
+        <span class="dashboard-label">AUTOCARE PORTAL</span>
+        <h1 class="mt-2">Access Denied</h1>
+        <p class="mb-0">Status code 403</p>
+    </div>
+</section>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="dashboard-card text-center p-5">
+                <div class="dashboard-card-icon">⛔</div>
+                <h2 class="h3 mt-3">You cannot access this page</h2>
+                <p class="text-muted mb-4">
+                    Your current account does not have the required role or permission.
+                    Use a permitted account, or return to the dashboard.
+                </p>
+
+                <div class="d-flex justify-content-center flex-wrap gap-2">
+                    <a asp-controller="Home"
+                       asp-action="Dashboard"
+                       class="btn btn-primary">
+                        Return to Dashboard
+                    </a>
+
+                    <a asp-controller="Home"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        Go to Home
+                    </a>
+                </div>
+
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (Model.ShowRequestId)
+                {
+                    <p class="small text-muted mt-4 mb-0">
+                        Request ID: <code>@Model.RequestId</code>
+                    </p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

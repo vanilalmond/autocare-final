@@ -1,0 +1,13 @@
+{
+  "Information": [
+    "Template only. Replace function settings during the AWS deployment stage; do not store account IDs, topic ARNs, or event keys in source control."
+  ],
+  "profile": "",
+  "region": "",
+  "configuration": "Release",
+  "framework": "net8.0",
+  "function-runtime": "dotnet8",
+  "function-memory-size": 256,
+  "function-timeout": 20,
+  "function-handler": "AutoCare.CloudEventLambda::AutoCare.CloudEventLambda.ApiGatewayCloudEventFunction::FunctionHandler"
+}

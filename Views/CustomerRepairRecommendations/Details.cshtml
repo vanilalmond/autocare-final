@@ -1,0 +1,233 @@
+@*
+    Page purpose:
+    Displays the complete customer repair recommendations record and the actions currently allowed by its workflow state.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.RepairRecommendations.CustomerRepairRecommendationDetailsViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model AutoCare.ViewModels.RepairRecommendations.CustomerRepairRecommendationDetailsViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Repair Recommendation Details";
+
+    // Prepare the recommendation value used by later page sections.
+    var recommendation = Model.Recommendation;
+    // Prepare the booking value used by later page sections.
+    var booking = recommendation.Booking;
+
+    // Purpose: Computes status badge class so repeated display rules remain consistent.
+    string StatusBadgeClass(AdditionalRepairRecommendationStatus status) => status switch
+    {
+        AdditionalRepairRecommendationStatus.PendingCustomerApproval =>
+            "text-bg-warning",
+        AdditionalRepairRecommendationStatus.Approved => "text-bg-success",
+        AdditionalRepairRecommendationStatus.Rejected => "text-bg-danger",
+        AdditionalRepairRecommendationStatus.Cancelled => "text-bg-secondary",
+        _ => "text-bg-secondary"
+    };
+
+    // Purpose: Computes decision summary so repeated display rules remain consistent.
+    string DecisionSummary(AdditionalRepairRecommendationStatus status) => status switch
+    {
+        AdditionalRepairRecommendationStatus.PendingCustomerApproval =>
+            "Your approval or rejection is required before this additional work can proceed.",
+        AdditionalRepairRecommendationStatus.Approved =>
+            "You approved this recommendation. Any required listed parts are reserved for this booking.",
+        AdditionalRepairRecommendationStatus.Rejected =>
+            "You rejected this recommendation. The mechanic will not proceed with this additional work.",
+        AdditionalRepairRecommendationStatus.Cancelled =>
+            "This recommendation was cancelled and no customer action is required.",
+        _ => "Recommendation status is unavailable."
+    };
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <partial name="_FlashMessages" />
+
+    <div class="d-flex flex-column flex-xl-row justify-content-between
+                align-items-xl-center gap-3 mb-4">
+        <div>
+            <span class="badge @StatusBadgeClass(recommendation.Status) mb-2">
+                Status: @recommendation.Status
+            </span>
+            <h1 class="h2 mb-1">@recommendation.Title</h1>
+            <p class="text-muted mb-0">
+                @(booking?.BookingReference ?? "Booking")
+                · @(booking?.Vehicle?.RegistrationNumber ?? "Vehicle")
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            @* Render this section only when the current model or workflow state satisfies the condition. *@
+            @if (Model.CanDecide)
+            {
+                <a asp-action="Decide"
+                   asp-route-recommendationId="@recommendation.AdditionalRepairRecommendationId"
+                   asp-route-decision="APPROVE"
+                   class="btn btn-success">
+                    Review &amp; Decide
+                </a>
+            }
+
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                Back to Recommendations
+            </a>
+        </div>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (Model.CanDecide)
+    {
+        <section class="repair-action-required mb-4"
+                 aria-labelledby="repair-action-required-heading">
+            <div>
+                <strong id="repair-action-required-heading">Customer action required</strong>
+                <span>
+                    Review the estimated work and choose whether to approve or reject it. The existing decision page records your response.
+                </span>
+            </div>
+            <a asp-action="Decide"
+               asp-route-recommendationId="@recommendation.AdditionalRepairRecommendationId"
+               asp-route-decision="APPROVE"
+               class="btn btn-success btn-sm">
+                Review &amp; Decide
+            </a>
+        </section>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Recommendation Summary</h2>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-muted">Status</dt>
+                    <dd class="col-sm-7">
+                        <span class="badge @StatusBadgeClass(recommendation.Status)">
+                            Status: @recommendation.Status
+                        </span>
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Recommended By</dt>
+                    <dd class="col-sm-7">
+                        @(recommendation.CreatedByMechanicUser?.FullName ?? "Mechanic")
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Created</dt>
+                    <dd class="col-sm-7">
+                        @recommendation.CreatedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt")
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Estimated Total</dt>
+                    <dd class="col-sm-7">
+                        <strong>RM @recommendation.EstimatedTotalAmount.ToString("N2")</strong>
+                    </dd>
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (recommendation.CustomerRespondedAt.HasValue)
+                    {
+                        <dt class="col-sm-5 text-muted">Customer Decision Time</dt>
+                        <dd class="col-sm-7">
+                            @recommendation.CustomerRespondedAt.Value.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt")
+                        </dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Decision Status</h2>
+                <p class="mb-0">@DecisionSummary(recommendation.Status)</p>
+            </div>
+        </div>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (!string.IsNullOrWhiteSpace(recommendation.MechanicNotes))
+        {
+            <div class="col-12">
+                <div class="dashboard-card">
+                    <h2 class="h5 mb-2">Mechanic Notes</h2>
+                    <p class="mb-0">@recommendation.MechanicNotes</p>
+                </div>
+            </div>
+        }
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (!string.IsNullOrWhiteSpace(recommendation.CustomerDecisionNotes))
+        {
+            <div class="col-12">
+                <div class="dashboard-card">
+                    <h2 class="h5 mb-2">Your Decision Notes</h2>
+                    <p class="mb-0">@recommendation.CustomerDecisionNotes</p>
+                </div>
+            </div>
+        }
+
+        <div class="col-12">
+            <div class="dashboard-card">
+                <h2 class="h5 mb-3">Recommended Work</h2>
+
+                <div class="table-responsive">
+                    @* Present the supplied records in a structured table for scanning and comparison. *@
+                    <table class="table align-middle mb-0">
+                        <caption class="visually-hidden">
+                            Recommended work and estimated costs for @recommendation.Title
+                        </caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Type</th>
+                                <th scope="col">Description</th>
+                                <th scope="col">Quantity</th>
+                                <th scope="col">Unit Price</th>
+                                <th scope="col" class="text-end">Estimated Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @* Render one interface item for each record supplied by the controller. *@
+                            @foreach (var item in recommendation.Items.OrderBy(item => item.CreatedAt))
+                            {
+                                <tr>
+                                    <td>@item.ItemType</td>
+                                    <td>
+                                        @item.Description
+                                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                        @if (item.Part is not null)
+                                        {
+                                            <span class="d-block small text-muted">
+                                                @item.Part.PartNumber · @item.Part.Name
+                                            </span>
+                                        }
+                                    </td>
+                                    <td>@item.Quantity.ToString("0.##")</td>
+                                    <td>RM @item.UnitEstimatedPrice.ToString("N2")</td>
+                                    <td class="text-end">
+                                        RM @item.EstimatedLineTotal.ToString("N2")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th scope="row" colspan="4" class="text-end">Estimated Total</th>
+                                <th class="text-end">
+                                    RM @recommendation.EstimatedTotalAmount.ToString("N2")
+                                </th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

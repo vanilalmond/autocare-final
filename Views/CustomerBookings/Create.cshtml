@@ -1,0 +1,249 @@
+@*
+    Page purpose:
+    Collects the information required to create a new record in the customer bookings workflow.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.Bookings.CreateCustomerBookingViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.Bookings.CreateCustomerBookingViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Create Booking";
+    // Prepare the minimum appointment value used by later page sections.
+    var minimumAppointment = DateTimeOffset.UtcNow
+        .AddMinutes(30)
+        .ToAutoCareLocalDateTime()
+        .ToString("yyyy-MM-ddTHH:mm");
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-xl-10">
+            <div class="page-toolbar">
+                <div class="page-toolbar-copy">
+                    <span class="section-eyebrow">CUSTOMER BOOKING</span>
+                    <h1 class="h2 mt-2">Create Service Booking</h1>
+                    <p>Choose a vehicle, service centre, preferred appointment, and required services.</p>
+                </div>
+
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    Back to Bookings
+                </a>
+            </div>
+
+            @* Render this section only when the current model or workflow state satisfies the condition. *@
+            @if (!Model.Vehicles.Any())
+            {
+                <div class="alert alert-warning">
+                    You need at least one active vehicle before creating a booking.
+                    <a asp-controller="CustomerVehicles"
+                       asp-action="Create"
+                       class="alert-link">
+                        Add a vehicle
+                    </a>.
+                </div>
+            }
+
+            @* Render this section only when the current model or workflow state satisfies the condition. *@
+            @if (!Model.ServiceCentres.Any() || !Model.ServiceTypes.Any())
+            {
+                <div class="alert alert-warning">
+                    Booking cannot be completed until an administrator has active service centres and service types configured.
+                </div>
+            }
+
+            <div class="dashboard-card">
+                @* Submit the create operation using model binding and anti-forgery protection. *@
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger validation-summary mb-4"
+                         role="alert"
+                         aria-live="assertive"></div>
+
+                    <h2 class="form-section-title">Appointment Details</h2>
+                    <p class="form-section-help">
+                        Select the vehicle and location for this service request.
+                    </p>
+
+                    <div class="row g-4">
+                        <div class="col-lg-6">
+                            <label asp-for="VehicleId" class="form-label"></label>
+                            <select asp-for="VehicleId" class="form-select">
+                                <option value="">Select your vehicle</option>
+                                @* Render one interface item for each record supplied by the controller. *@
+                                @foreach (var vehicle in Model.Vehicles)
+                                {
+                                    <option value="@vehicle.VehicleId">
+                                        @vehicle.RegistrationNumber —
+                                        @vehicle.Manufacturer @vehicle.Model
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="VehicleId"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <label asp-for="ServiceCentreId" class="form-label"></label>
+                            <select asp-for="ServiceCentreId" class="form-select">
+                                <option value="">Select a service centre</option>
+                                @* Render one interface item for each record supplied by the controller. *@
+                                @foreach (var centre in Model.ServiceCentres)
+                                {
+                                    <option value="@centre.ServiceCentreId">
+                                        @centre.Name — @centre.City
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="ServiceCentreId"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <label asp-for="RequestedAppointmentAt"
+                                   class="form-label"></label>
+                            <input asp-for="RequestedAppointmentAt"
+                                   type="datetime-local"
+                                   asp-format="{0:yyyy-MM-ddTHH:mm}"
+                                   min="@minimumAppointment"
+                                   class="form-control" />
+                            <div class="form-text">
+                                Select a future preferred appointment time.
+                            </div>
+                            <span asp-validation-for="RequestedAppointmentAt"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="col-12 mt-4">
+                            <fieldset class="service-selection-fieldset">
+                                <legend class="form-section-title">Services Required</legend>
+                                <p id="service-selection-help" class="form-section-help">
+                                    Select one or more services. Estimated prices are shown before the booking is submitted.
+                                </p>
+
+                                <span asp-validation-for="SelectedServiceTypeIds"
+                                      class="text-danger d-block mb-2"></span>
+
+                                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                @if (!Model.ServiceTypes.Any())
+                                {
+                                    <div class="alert alert-light border mb-0">
+                                        No active service types are currently available.
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div id="selected-services-summary"
+                                         class="service-selection-summary mb-3"
+                                         data-service-selection-summary
+                                         role="status"
+                                         aria-live="polite">
+                                        <div>
+                                            <span class="service-selection-summary-label">Selected services</span>
+                                            <strong data-service-selection-count>0 services</strong>
+                                        </div>
+                                        <div>
+                                            <span class="service-selection-summary-label">Estimated duration</span>
+                                            <strong data-service-selection-duration>0 min</strong>
+                                        </div>
+                                        <div>
+                                            <span class="service-selection-summary-label">Estimated total</span>
+                                            <strong data-service-selection-total>RM 0.00</strong>
+                                        </div>
+                                    </div>
+
+                                    <div class="row g-3">
+                                        @* Render one interface item for each record supplied by the controller. *@
+                                        @foreach (var serviceType in Model.ServiceTypes)
+                                        {
+                                            var serviceId = $"service-{serviceType.ServiceTypeId}";
+                                            var isSelected = Model.SelectedServiceTypeIds
+                                                .Contains(serviceType.ServiceTypeId);
+
+                                            <div class="col-md-6">
+                                                <label for="@serviceId"
+                                                       class="service-option">
+                                                    <input id="@serviceId"
+                                                           type="checkbox"
+                                                           name="SelectedServiceTypeIds"
+                                                           value="@serviceType.ServiceTypeId"
+                                                           checked="@isSelected"
+                                                           data-service-checkbox
+                                                           data-price="@serviceType.BasePrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                           data-duration="@serviceType.EstimatedDurationMinutes"
+                                                           aria-describedby="service-selection-help"
+                                                           class="form-check-input me-2" />
+
+                                                    <strong>@serviceType.Name</strong>
+                                                    <span class="text-muted">
+                                                        (@serviceType.ServiceCode)
+                                                    </span>
+
+                                                    <span class="d-block small text-muted mt-1">
+                                                        RM @serviceType.BasePrice.ToString("N2")
+                                                        · @serviceType.EstimatedDurationMinutes min
+                                                    </span>
+
+                                                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                                    @if (!string.IsNullOrWhiteSpace(serviceType.Description))
+                                                    {
+                                                        <span class="d-block small mt-1">
+                                                            @serviceType.Description
+                                                        </span>
+                                                    }
+                                                </label>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            </fieldset>
+                        </div>
+
+                        <div class="col-12 mt-4">
+                            <h2 class="form-section-title">Notes for the Service Centre</h2>
+                            <p class="form-section-help">
+                                Describe symptoms, concerns, or special requests.
+                            </p>
+
+                            <label asp-for="CustomerNotes" class="form-label"></label>
+                            <textarea asp-for="CustomerNotes"
+                                      class="form-control"
+                                      rows="4"
+                                      placeholder="Describe any symptoms, concerns, or requests."></textarea>
+                            <span asp-validation-for="CustomerNotes"
+                                  class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                        <button type="submit"
+                                class="btn btn-primary"
+                                disabled="@(!Model.Vehicles.Any() ||
+                                            !Model.ServiceCentres.Any() ||
+                                            !Model.ServiceTypes.Any())">
+                            Submit Booking
+                        </button>
+
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Load page-specific validation or JavaScript after the shared layout scripts. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

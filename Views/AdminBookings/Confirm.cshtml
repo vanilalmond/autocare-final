@@ -1,0 +1,125 @@
+@*
+    Page purpose:
+    Collects the administrator's confirmation details for a pending booking.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminBookings.ConfirmAdminBookingViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.AdminBookings.ConfirmAdminBookingViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Confirm Booking";
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h2 mb-1">Confirm Booking</h1>
+                    <p class="text-muted mb-0">
+                        @Model.BookingReference · @Model.VehicleRegistrationNumber
+                    </p>
+                </div>
+
+                <a asp-action="Details"
+                   asp-route-bookingId="@Model.BookingId"
+                   class="btn btn-outline-secondary">
+                    Back
+                </a>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="alert alert-light border">
+                    Confirm the appointment time. The customer will receive a booking confirmation notification.
+                </div>
+
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (Model.PendingRescheduleAppointmentAt.HasValue)
+                {
+                    <div class="alert alert-warning border">
+                        <strong>Latest Pending Customer Reschedule:</strong>
+                        @(Model.PendingRescheduleAppointmentAt.Value.ToAutoCareTime().ToString("dddd, dd MMMM yyyy · hh:mm tt"))
+
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (!string.IsNullOrWhiteSpace(Model.PendingRescheduleReason))
+                        {
+                            <span class="d-block small mt-1">
+                                Reason: @Model.PendingRescheduleReason
+                            </span>
+                        }
+
+                        <div class="small mt-1">
+                            The scheduled appointment field below defaults to this latest request.
+                            Confirming this same date approves the request. Choosing another date records the request as not accepted.
+                        </div>
+                    </div>
+                }
+
+                @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+                <form method="post">
+                    <input asp-for="BookingId" type="hidden" />
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Customer</label>
+                        <input value="@Model.CustomerFullName"
+                               class="form-control"
+                               readonly />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ScheduledAppointmentAt"
+                               class="form-label"></label>
+                        <input asp-for="ScheduledAppointmentAt"
+                               type="datetime-local"
+                               asp-format="{0:yyyy-MM-ddTHH:mm}"
+                               class="form-control" />
+                        <span asp-validation-for="ScheduledAppointmentAt"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="AdminNotes"
+                               class="form-label"></label>
+                        <textarea asp-for="AdminNotes"
+                                  class="form-control"
+                                  rows="4"
+                                  placeholder="Optional note visible in booking administration."></textarea>
+                        <span asp-validation-for="AdminNotes"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                        <button type="submit"
+                                class="btn btn-primary">
+                            Confirm Booking
+                        </button>
+
+                        <a asp-action="Details"
+                           asp-route-bookingId="@Model.BookingId"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Load page-specific validation or JavaScript after the shared layout scripts. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

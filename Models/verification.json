@@ -1,0 +1,222 @@
+{
+  "category": "Models",
+  "summary": {
+    "all_files": 41,
+    "original_files": 41,
+    "source_lines_original": 1286,
+    "source_lines_output": 2550,
+    "csharp_files": 41,
+    "type_declarations": 48,
+    "public_properties": 391,
+    "purpose_sections": 383,
+    "enum_member_comments": 87
+  },
+  "all_checks_passed": true,
+  "checks": [
+    {
+      "file": "BookingRescheduleRequest.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "MediaAsset.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "ServiceProgressUpdate.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Invoice.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Vehicle.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "BookingAssignment.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "ErrorViewModel.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "InvoiceLineItem.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "AdditionalRepairRecommendation.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "AdditionalRepairRecommendationItem.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "ApplicationUser.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "AdditionalRepairPartReservation.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "PaymentTransaction.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "EmailOtpChallenge.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "ServiceType.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "ServiceCentreMechanicAssignment.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "ServiceBooking.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "InventoryTransaction.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Part.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "InAppNotification.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "ServiceFeedback.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "MaintenanceReminder.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "ServiceCentreInventory.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "ServiceCentre.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "BookingServiceItem.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/NotificationType.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/AdditionalRepairPartReservationStatus.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/InvoiceStatus.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/InventoryTransactionType.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/PaymentTransactionStatus.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/MaintenanceReminderStatus.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/BookingStatus.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/AdditionalRepairItemType.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/BookingRescheduleRequestStatus.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/MediaAssetStatus.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/EmailOtpPurpose.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/MediaAssetOwnerType.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/MediaAssetPurpose.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/ServiceCategory.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/NotificationRelatedEntityType.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    },
+    {
+      "file": "Enums/AdditionalRepairRecommendationStatus.cs",
+      "passed": true,
+      "verification": "comments-only C#"
+    }
+  ]
+}

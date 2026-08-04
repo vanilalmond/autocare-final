@@ -1,0 +1,390 @@
+@*
+    Page purpose:
+    Displays the complete mechanic bookings record and the actions currently allowed by its workflow state.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.Mechanic.MechanicBookingDetailsViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model AutoCare.ViewModels.Mechanic.MechanicBookingDetailsViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Work Order Details";
+
+    // Prepare the booking value used by later page sections.
+    var booking = Model.Booking;
+    // Prepare the appointment value used by later page sections.
+    var appointment =
+        booking.ScheduledAppointmentAt ??
+        booking.RequestedAppointmentAt;
+
+    // Purpose: Computes booking status class so repeated display rules remain consistent.
+    string BookingStatusClass(BookingStatus status) => status switch
+    {
+        BookingStatus.Assigned => "text-bg-primary",
+        BookingStatus.InProgress => "text-bg-info",
+        BookingStatus.Completed => "text-bg-success",
+        BookingStatus.Pending => "text-bg-warning",
+        BookingStatus.Confirmed => "text-bg-primary",
+        BookingStatus.Rejected => "text-bg-danger",
+        BookingStatus.Cancelled => "text-bg-secondary",
+        _ => "text-bg-secondary"
+    };
+
+    // Purpose: Computes recommendation status class so repeated display rules remain consistent.
+    string RecommendationStatusClass(
+        AdditionalRepairRecommendationStatus status
+    ) => status switch
+    {
+        AdditionalRepairRecommendationStatus.PendingCustomerApproval =>
+            "text-bg-warning",
+        AdditionalRepairRecommendationStatus.Approved =>
+            "text-bg-success",
+        AdditionalRepairRecommendationStatus.Rejected =>
+            "text-bg-danger",
+        AdditionalRepairRecommendationStatus.Cancelled =>
+            "text-bg-secondary",
+        _ => "text-bg-secondary"
+    };
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="d-flex flex-column flex-xl-row justify-content-between
+                align-items-xl-center gap-3 mb-4">
+        <div>
+            <span class="badge @BookingStatusClass(booking.Status) mb-2">
+                @booking.Status
+            </span>
+            <h1 class="h2 mb-1">@booking.BookingReference</h1>
+            <p class="text-muted mb-0">
+                @(booking.Vehicle?.RegistrationNumber ?? "Vehicle unavailable")
+                · @appointment.ToAutoCareTime().ToString("dddd, dd MMMM yyyy · hh:mm tt")
+            </p>
+        </div>
+
+        <div class="work-order-header-actions">
+            @* Render this section only when the current model or workflow state satisfies the condition. *@
+            @if (Model.CanStart)
+            {
+                <section class="work-order-next-action"
+                         aria-label="Next work action">
+                    <div class="work-order-next-action-copy">
+                        <span class="work-order-next-action-label">Next work action</span>
+                        <strong>Start the booked service</strong>
+                        <span>Begin the existing work order before recording progress updates.</span>
+                    </div>
+                    <a asp-action="Start"
+                       asp-route-bookingId="@booking.BookingId"
+                       class="btn btn-primary">
+                        Start Service
+                    </a>
+                </section>
+            }
+            else if (Model.CanAddProgressOrComplete)
+            {
+                <section class="work-order-next-action"
+                         aria-label="Next work action">
+                    <div class="work-order-next-action-copy">
+                        <span class="work-order-next-action-label">Service in progress</span>
+                        <strong>Record the next service update</strong>
+                        <span>Keep the customer and service record current before completing the work order.</span>
+                    </div>
+                    <a asp-action="AddProgress"
+                       asp-route-bookingId="@booking.BookingId"
+                       class="btn btn-primary">
+                        Add Progress
+                    </a>
+                </section>
+            }
+
+            <div class="work-order-secondary-actions">
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (Model.CanAddProgressOrComplete)
+                {
+                    <a asp-action="CreateRecommendation"
+                       asp-route-bookingId="@booking.BookingId"
+                       class="btn btn-outline-primary">
+                        Recommend Repair
+                    </a>
+
+                    <a asp-action="Complete"
+                       asp-route-bookingId="@booking.BookingId"
+                       class="btn btn-success">
+                        Complete Service
+                    </a>
+                }
+
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    Back to Work
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Customer and Vehicle</h2>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-muted">Customer</dt>
+                    <dd class="col-sm-7">
+                        @(booking.CustomerUser?.FullName ?? "Not available")
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (!string.IsNullOrWhiteSpace(booking.CustomerUser?.Email))
+                        {
+                            <span class="d-block small text-muted">
+                                @booking.CustomerUser.Email
+                            </span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Vehicle</dt>
+                    <dd class="col-sm-7">
+                        @(booking.Vehicle?.RegistrationNumber ?? "Not available")
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (booking.Vehicle is not null)
+                        {
+                            <span class="d-block small text-muted">
+                                @booking.Vehicle.Manufacturer
+                                @booking.Vehicle.Model
+                                @booking.Vehicle.Variant
+                                @booking.Vehicle.ModelYear
+                            </span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Customer Notes</dt>
+                    <dd class="col-sm-7">
+                        @(string.IsNullOrWhiteSpace(booking.CustomerNotes)
+                            ? "No customer notes provided."
+                            : booking.CustomerNotes)
+                    </dd>
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!string.IsNullOrWhiteSpace(booking.AdminNotes))
+                    {
+                        <dt class="col-sm-5 text-muted">Administrator Notes</dt>
+                        <dd class="col-sm-7">@booking.AdminNotes</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Requested Services</h2>
+
+                <ul class="list-group list-group-flush">
+                    @* Render one interface item for each record supplied by the controller. *@
+                    @foreach (var item in booking.BookingServiceItems
+                        .OrderBy(item => item.ServiceNameSnapshot))
+                    {
+                        <li class="list-group-item px-0">
+                            <div class="d-flex justify-content-between gap-3">
+                                <div>
+                                    <strong>@item.ServiceNameSnapshot</strong>
+                                    <span class="d-block small text-muted">
+                                        @item.EstimatedDurationMinutesAtBooking minutes
+                                    </span>
+                                </div>
+                                <span>RM @item.BasePriceAtBooking.ToString("N2")</span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="dashboard-card">
+                <h2 class="h5 mb-3">Work Progress</h2>
+
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (!booking.ProgressUpdates.Any())
+                {
+                    <p class="text-muted mb-0">
+                        No work progress has been recorded yet.
+                    </p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @* Render one interface item for each record supplied by the controller. *@
+                        @foreach (var update in booking.ProgressUpdates
+                            .OrderByDescending(update => update.CreatedAt))
+                        {
+                            <div class="list-group-item px-0">
+                                <div class="d-flex flex-column flex-md-row
+                                            justify-content-between gap-1">
+                                    <div>
+                                        <span class="badge @BookingStatusClass(update.Status)">
+                                            @update.Status
+                                        </span>
+                                        <strong class="ms-1">
+                                            @(update.MechanicUser?.FullName ?? "Mechanic")
+                                        </strong>
+                                    </div>
+                                    <span class="small text-muted">
+                                        @update.CreatedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt")
+                                    </span>
+                                </div>
+                                <p class="mb-0 mt-2">@update.Notes</p>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="dashboard-card">
+                <div class="d-flex flex-column flex-md-row justify-content-between
+                            align-items-md-center gap-2 mb-3">
+                    <div>
+                        <h2 class="h5 mb-1">Repair Recommendations</h2>
+                        <p class="text-muted small mb-0">
+                            Additional work requires customer approval before parts are reserved.
+                        </p>
+                    </div>
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (Model.CanCreateRecommendation)
+                    {
+                        <a asp-action="CreateRecommendation"
+                           asp-route-bookingId="@booking.BookingId"
+                           class="btn btn-outline-primary btn-sm">
+                            + Create Recommendation
+                        </a>
+                    }
+                </div>
+
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (!Model.Recommendations.Any())
+                {
+                    <p class="text-muted mb-0">
+                        No repair recommendations have been created for this booking.
+                    </p>
+                }
+                else
+                {
+                    <div class="accordion" id="recommendationAccordion">
+                        @* Render one interface item for each record supplied by the controller. *@
+                        @foreach (var recommendation in Model.Recommendations)
+                        {
+                            var panelId =
+                                $"recommendation-{recommendation.AdditionalRepairRecommendationId}";
+
+                            <div class="accordion-item">
+                                <h2 class="accordion-header" id="@($"{panelId}-heading")">
+                                    <button class="accordion-button collapsed"
+                                            type="button"
+                                            data-bs-toggle="collapse"
+                                            data-bs-target="@($"#{panelId}-body")"
+                                            aria-expanded="false"
+                                            aria-controls="@($"{panelId}-body")">
+                                        <span class="me-2">@recommendation.Title</span>
+                                        <span class="badge @RecommendationStatusClass(recommendation.Status)">
+                                            @recommendation.Status
+                                        </span>
+                                        <span class="ms-auto me-2">
+                                            RM @recommendation.EstimatedTotalAmount.ToString("N2")
+                                        </span>
+                                    </button>
+                                </h2>
+
+                                <div id="@($"{panelId}-body")"
+                                     class="accordion-collapse collapse"
+                                     aria-labelledby="@($"{panelId}-heading")"
+                                     data-bs-parent="#recommendationAccordion">
+                                    <div class="accordion-body">
+                                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                        @if (!string.IsNullOrWhiteSpace(recommendation.MechanicNotes))
+                                        {
+                                            <p><strong>Mechanic Notes:</strong> @recommendation.MechanicNotes</p>
+                                        }
+
+                                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                        @if (!string.IsNullOrWhiteSpace(recommendation.CustomerDecisionNotes))
+                                        {
+                                            <p><strong>Customer Decision Notes:</strong> @recommendation.CustomerDecisionNotes</p>
+                                        }
+
+                                        <div class="table-responsive">
+                                            @* Present the supplied records in a structured table for scanning and comparison. *@
+                                            <table class="table table-sm align-middle mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Type</th>
+                                                        <th>Description</th>
+                                                        <th>Qty</th>
+                                                        <th>Unit Price</th>
+                                                        <th class="text-end">Line Total</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @* Render one interface item for each record supplied by the controller. *@
+                                                    @foreach (var item in recommendation.Items
+                                                        .OrderBy(item => item.CreatedAt))
+                                                    {
+                                                        <tr>
+                                                            <td>@item.ItemType</td>
+                                                            <td>
+                                                                @item.Description
+                                                                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                                                @if (item.Part is not null)
+                                                                {
+                                                                    <span class="d-block small text-muted">
+                                                                        @item.Part.PartNumber · @item.Part.Name
+                                                                    </span>
+                                                                }
+                                                            </td>
+                                                            <td>@item.Quantity</td>
+                                                            <td>RM @item.UnitEstimatedPrice.ToString("N2")</td>
+                                                            <td class="text-end">
+                                                                RM @item.EstimatedLineTotal.ToString("N2")
+                                                            </td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

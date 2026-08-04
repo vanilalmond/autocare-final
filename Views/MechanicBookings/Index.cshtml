@@ -1,0 +1,229 @@
+@*
+    Page purpose:
+    Displays the main mechanic bookings list, filters, paging controls, and navigation actions.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.Mechanic.MechanicAssignedBookingsViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model AutoCare.ViewModels.Mechanic.MechanicAssignedBookingsViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "My Work";
+
+    // Purpose: Computes status badge class so repeated display rules remain consistent.
+    string StatusBadgeClass(BookingStatus status) => status switch
+    {
+        BookingStatus.Assigned => "text-bg-primary",
+        BookingStatus.InProgress => "text-bg-info",
+        BookingStatus.Completed => "text-bg-success",
+        BookingStatus.Pending => "text-bg-warning",
+        BookingStatus.Confirmed => "text-bg-primary",
+        BookingStatus.Rejected => "text-bg-danger",
+        BookingStatus.Cancelled => "text-bg-secondary",
+        _ => "text-bg-secondary"
+    };
+
+    // Purpose: Computes filter url so repeated display rules remain consistent.
+    string FilterUrl(BookingStatus? status, int pageIndex = 1)
+    {
+        return Url.Action(
+            "Index",
+            new { status, pageNumber = pageIndex }
+        ) ?? "#";
+    }
+}
+
+<section class="dashboard-header">
+    @* Begin the main page content rendered inside the shared AutoCare layout. *@
+    <div class="container py-5">
+        <span class="dashboard-label">MECHANIC PORTAL</span>
+        <h1 class="mt-2">My Assigned Work</h1>
+        <p class="mb-0">
+            Start service work, record progress, and complete assigned bookings.
+        </p>
+    </div>
+</section>
+
+<div class="container py-5">
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    <div class="page-toolbar">
+        <div class="page-toolbar-copy">
+            <h2 class="h3">Assigned Bookings</h2>
+            <p>@Model.TotalCount booking(s) are assigned to your mechanic account.</p>
+        </div>
+
+        <div class="status-filter" aria-label="Booking status filters">
+            <a href="@FilterUrl(null)"
+               class="btn btn-sm @(Model.SelectedStatus is null ? "btn-primary" : "btn-outline-primary")">
+                All
+            </a>
+
+            <a href="@FilterUrl(BookingStatus.Assigned)"
+               class="btn btn-sm @(Model.SelectedStatus == BookingStatus.Assigned ? "btn-primary" : "btn-outline-primary")">
+                Assigned
+            </a>
+
+            <a href="@FilterUrl(BookingStatus.InProgress)"
+               class="btn btn-sm @(Model.SelectedStatus == BookingStatus.InProgress ? "btn-primary" : "btn-outline-primary")">
+                In Progress
+            </a>
+
+            <a href="@FilterUrl(BookingStatus.Completed)"
+               class="btn btn-sm @(Model.SelectedStatus == BookingStatus.Completed ? "btn-primary" : "btn-outline-primary")">
+                Completed
+            </a>
+        </div>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (!Model.Bookings.Any())
+    {
+        <div class="content-card empty-state">
+            <div class="dashboard-card-icon">🔧</div>
+            <h2 class="h4">No assigned bookings</h2>
+            <p class="text-muted mb-0">
+                Bookings assigned to you will appear here.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @* Render one interface item for each record supplied by the controller. *@
+            @foreach (var booking in Model.Bookings)
+            {
+                var appointment =
+                    booking.ScheduledAppointmentAt ??
+                    booking.RequestedAppointmentAt;
+
+                var serviceNames = booking.BookingServiceItems
+                    .OrderBy(item => item.ServiceNameSnapshot)
+                    .Select(item => item.ServiceNameSnapshot)
+                    .ToList();
+
+                <div class="col-md-6 col-xl-4">
+                    <article class="entity-card">
+                        <div class="entity-card-body">
+                            <div class="d-flex justify-content-between align-items-start gap-3">
+                                <div>
+                                    <span class="badge @StatusBadgeClass(booking.Status) mb-2">
+                                        @booking.Status
+                                    </span>
+
+                                    <h2 class="h4 mb-1">@booking.BookingReference</h2>
+                                    <p class="mb-0 text-muted">
+                                        @(booking.Vehicle?.RegistrationNumber ?? "Vehicle unavailable")
+                                    </p>
+                                </div>
+
+                                <span class="entity-card-icon" aria-hidden="true"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#work-order")"></use>
+</svg></span>
+                            </div>
+
+                            <div class="entity-meta">
+                                <div class="entity-meta-row">
+                                    <span class="entity-meta-label">Customer</span>
+                                    <span class="entity-meta-value">
+                                        @(booking.CustomerUser?.FullName ?? "Customer")
+                                    </span>
+                                </div>
+
+                                <div class="entity-meta-row">
+                                    <span class="entity-meta-label">Appointment</span>
+                                    <span class="entity-meta-value">
+                                        @appointment.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt")
+                                    </span>
+                                </div>
+
+                                <div class="entity-meta-row">
+                                    <span class="entity-meta-label">Services</span>
+                                    <span class="entity-meta-value">
+                                        @(serviceNames.Any()
+                                            ? string.Join(", ", serviceNames)
+                                            : "Not specified")
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="entity-card-footer">
+                            <a asp-action="Details"
+                               asp-route-bookingId="@booking.BookingId"
+                               class="btn btn-outline-primary btn-sm">
+                                Open Work Order
+                            </a>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (Model.TotalPages > 1)
+        {
+            @* Provide navigation controls for moving between related records or result pages. *@
+            <nav class="mt-4" aria-label="Assigned bookings pages">
+                <ul class="pagination">
+                    <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+                        <a class="page-link"
+                           href="@FilterUrl(Model.SelectedStatus, Model.PageNumber - 1)">
+                            Previous
+                        </a>
+                    </li>
+
+                    @for (var pageIndex = 1; pageIndex <= Model.TotalPages; pageIndex++)
+                    {
+                        <li class="page-item @(pageIndex == Model.PageNumber ? "active" : "")">
+                            <a class="page-link"
+                               href="@FilterUrl(Model.SelectedStatus, pageIndex)">
+                                @pageIndex
+                            </a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link"
+                           href="@FilterUrl(Model.SelectedStatus, Model.PageNumber + 1)">
+                            Next
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    }
+</div>

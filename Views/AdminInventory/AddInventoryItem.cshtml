@@ -1,0 +1,110 @@
+@*
+    Page purpose:
+    Adds an existing catalogue part to a service centre's inventory.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.AdminInventory.AddInventoryItemViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.AdminInventory.AddInventoryItemViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Add Inventory Item";
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h2 mb-1">Add Inventory Item</h1>
+                    <p class="text-muted mb-0">
+                        @Model.ServiceCentreName
+                    </p>
+                </div>
+
+                <a asp-action="ServiceCentreInventory"
+                   asp-route-serviceCentreId="@Model.ServiceCentreId"
+                   class="btn btn-outline-secondary">
+                    Back
+                </a>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="alert alert-light border">
+                    Add an active catalogue part to this service centre. Initial quantity creates an auditable stock-in transaction.
+                </div>
+
+                @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+                <form method="post">
+                    <input asp-for="ServiceCentreId" type="hidden" />
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="PartId" class="form-label"></label>
+                        <select asp-for="PartId" class="form-select">
+                            <option value="">Select a catalogue part</option>
+
+                            @* Render one interface item for each record supplied by the controller. *@
+                            @foreach (var part in Model.AvailableParts)
+                            {
+                                <option value="@part.PartId">
+                                    @part.PartNumber · @part.Name · RM @part.UnitPrice.ToString("N2")
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="PartId"
+                              class="text-danger"></span>
+
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (!Model.AvailableParts.Any())
+                        {
+                            <div class="form-text text-danger">
+                                There are no active catalogue parts available. Create or activate a part first.
+                            </div>
+                        }
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="QuantityInStock"
+                               class="form-label"></label>
+                        <input asp-for="QuantityInStock"
+                               type="number"
+                               min="0"
+                               step="1"
+                               class="form-control" />
+                        <span asp-validation-for="QuantityInStock"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-primary">
+                            Add Inventory Item
+                        </button>
+
+                        <a asp-action="ServiceCentreInventory"
+                           asp-route-serviceCentreId="@Model.ServiceCentreId"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Load page-specific validation or JavaScript after the shared layout scripts. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

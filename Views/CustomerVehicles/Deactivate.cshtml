@@ -1,0 +1,64 @@
+@*
+    Page purpose:
+    Confirms that the customer intends to deactivate a vehicle while preserving its historical records.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.Models.Vehicle
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.Models.Vehicle
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Deactivate Vehicle";
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="dashboard-card text-center">
+                <div class="display-5 mb-3">⚠️</div>
+
+                <h1 class="h3">Deactivate Vehicle?</h1>
+
+                <p class="text-muted">
+                    You are about to deactivate
+                    <strong>@Model.RegistrationNumber</strong>
+                    (@Model.Manufacturer @Model.Model).
+                </p>
+
+                <p class="small text-muted">
+                    It will no longer be available for new bookings.
+                    Existing service history remains stored.
+                </p>
+
+                @* Submit the confirm deactivate operation using model binding and anti-forgery protection. *@
+                <form asp-action="ConfirmDeactivate"
+                      method="post"
+                      class="d-flex justify-content-center
+                             flex-wrap gap-2 mt-4">
+                    <input type="hidden"
+                           name="vehicleId"
+                           value="@Model.VehicleId" />
+
+                    <button type="submit"
+                            class="btn btn-danger">
+                        Yes, Deactivate Vehicle
+                    </button>
+
+                    <a asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

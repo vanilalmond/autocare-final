@@ -1,0 +1,171 @@
+@*
+    Page purpose:
+    Displays the customer's submitted booking-reschedule requests and their current decisions.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    IReadOnlyList<AutoCare.Models.BookingRescheduleRequest>
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model IReadOnlyList<AutoCare.Models.BookingRescheduleRequest>
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Reschedule Requests";
+}
+
+@functions {
+    private static string StatusBadgeClass(BookingRescheduleRequestStatus status)
+    {
+        return status switch
+        {
+            BookingRescheduleRequestStatus.Pending => "text-bg-warning",
+            BookingRescheduleRequestStatus.Approved => "text-bg-success",
+            BookingRescheduleRequestStatus.Rejected => "text-bg-danger",
+            BookingRescheduleRequestStatus.Cancelled => "text-bg-secondary",
+            _ => "text-bg-secondary"
+        };
+    }
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button" class="btn-close"
+                    data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="d-flex flex-column flex-md-row justify-content-between
+                align-items-md-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1">Reschedule Requests</h1>
+            <p class="text-muted mb-0">
+                Track pending, approved, rejected, and cancelled requests.
+            </p>
+        </div>
+
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Back to Bookings
+        </a>
+    </div>
+
+    <div class="dashboard-card">
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (!Model.Any())
+        {
+            <div class="text-center py-4">
+                <div class="dashboard-card-icon">🗓️</div>
+                <h2 class="h5">No reschedule requests</h2>
+                <p class="text-muted mb-0">
+                    Requests submitted for your bookings will appear here.
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                @* Present the supplied records in a structured table for scanning and comparison. *@
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Booking</th>
+                            <th>Requested Appointment</th>
+                            <th>Status</th>
+                            <th>Reason</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @* Render one interface item for each record supplied by the controller. *@
+                        @foreach (var request in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-action="Details"
+                                       asp-route-bookingId="@request.BookingId"
+                                       class="fw-semibold text-decoration-none">
+                                        @(request.Booking?.BookingReference ?? "Booking")
+                                    </a>
+                                    <span class="d-block small text-muted">
+                                        @(request.Booking?.Vehicle?.RegistrationNumber ?? "Vehicle unavailable")
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @(request.RequestedAppointmentAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                                </td>
+
+                                <td>
+                                    <span class="badge @StatusBadgeClass(request.Status)">
+                                        @request.Status
+                                    </span>
+
+                                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                    @if (!string.IsNullOrWhiteSpace(request.AdminDecisionNotes))
+                                    {
+                                        <span class="d-block small text-muted mt-1">
+                                            @request.AdminDecisionNotes
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+                                    @(string.IsNullOrWhiteSpace(request.CustomerReason)
+                                        ? "—"
+                                        : request.CustomerReason)
+                                </td>
+
+                                <td class="text-end">
+                                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                    @if (request.Status ==
+                                        BookingRescheduleRequestStatus.Pending)
+                                    {
+                                        @* Submit the cancel reschedule request operation using model binding and anti-forgery protection. *@
+                                        <form asp-action="CancelRescheduleRequest"
+                                              method="post"
+                                              class="d-inline">
+                                            <input type="hidden"
+                                                   name="requestId"
+                                                   value="@request.BookingRescheduleRequestId" />
+
+                                            <button type="submit"
+                                                    class="btn btn-outline-danger btn-sm"
+                                                    onclick="return confirm('Cancel this reschedule request?');">
+                                                Cancel Request
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

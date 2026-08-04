@@ -1,0 +1,82 @@
+@*
+    Page purpose:
+    Renders the reusable login partial partial used by the shared interface.
+
+    Developer guidance:
+    A parent Razor view includes this partial to keep shared interface markup and behavior in one place.
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models
+@using Microsoft.AspNetCore.Identity
+
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    // Prepare the current user value used by later page sections.
+    var currentUser = await UserManager.GetUserAsync(User);
+    // Prepare the display name value used by later page sections.
+    var displayName = currentUser?.FullName ?? User.Identity?.Name ?? "Account";
+    // Prepare the email value used by later page sections.
+    var email = currentUser?.Email ?? string.Empty;
+    // Prepare the initial value used by later page sections.
+    var initial = string.IsNullOrWhiteSpace(displayName)
+        ? "A"
+        : displayName.Trim().Substring(0, 1).ToUpperInvariant();
+}
+
+@* Render this section only when the current model or workflow state satisfies the condition. *@
+@if (SignInManager.IsSignedIn(User))
+{
+    <div class="dropdown">
+        <button type="button"
+                class="topbar-user"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+                aria-label="Open account menu for @displayName">
+            <span class="topbar-avatar" aria-hidden="true">@initial</span>
+            <span class="topbar-user-copy">
+                <strong>@displayName</strong>
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (!string.IsNullOrWhiteSpace(email))
+                {
+                    <small>@email</small>
+                }
+            </span>
+        </button>
+
+        <ul class="dropdown-menu dropdown-menu-end topbar-user-menu">
+            <li class="topbar-user-menu-head">
+                <strong>@displayName</strong>
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (!string.IsNullOrWhiteSpace(email))
+                {
+                    <span>@email</span>
+                }
+            </li>
+            <li><hr class="dropdown-divider" /></li>
+            <li>
+                <a class="dropdown-item"
+                   asp-controller="Home"
+                   asp-action="Dashboard">
+                    Dashboard
+                </a>
+            </li>
+            <li>
+                @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+                <form asp-area="Identity"
+                      asp-page="/Account/Logout"
+                      asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+                    <button type="submit"
+                            class="dropdown-item topbar-logout">
+                        Logout
+                    </button>
+                </form>
+            </li>
+        </ul>
+    </div>
+}

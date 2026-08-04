@@ -1,0 +1,112 @@
+@*
+    Page purpose:
+    Displays the main home list, filters, paging controls, and navigation actions.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Vehicle Service Booking and Repair Tracking";
+}
+
+<section class="public-hero">
+    @* Begin the main page content rendered inside the shared AutoCare layout. *@
+    <div class="container public-hero-grid">
+        <div class="public-hero-copy">
+            <span class="public-kicker">AUTOMOTIVE SERVICE OPERATIONS</span>
+
+            <h1>Every service step, clearly connected.</h1>
+
+            <p>
+                AutoCare gives vehicle owners and service teams one practical
+                platform for bookings, repair tracking, approvals, invoices,
+                payments, reminders, and reporting.
+            </p>
+
+            <div class="public-hero-actions">
+                <a asp-area="Identity"
+                   asp-page="/Account/Register"
+                   class="btn btn-primary btn-lg">
+                    Create Customer Account
+                </a>
+
+                <a asp-area="Identity"
+                   asp-page="/Account/Login"
+                   class="btn btn-outline-primary btn-lg">
+                    Sign In
+                </a>
+            </div>
+        </div>
+
+        <div class="public-workflow-card">
+            <div class="public-workflow-head">
+                <span>LIVE WORKFLOW</span>
+                <strong>Service lifecycle</strong>
+            </div>
+
+            <div class="public-workflow-step">
+                <span class="workflow-step-number">01</span>
+                <div>
+                    <strong>Request service</strong>
+                    <p>Select a vehicle, centre, appointment time, and required service.</p>
+                </div>
+            </div>
+
+            <div class="public-workflow-step">
+                <span class="workflow-step-number">02</span>
+                <div>
+                    <strong>Track progress</strong>
+                    <p>Follow mechanic work updates and review repair recommendations.</p>
+                </div>
+            </div>
+
+            <div class="public-workflow-step">
+                <span class="workflow-step-number">03</span>
+                <div>
+                    <strong>Complete and review</strong>
+                    <p>Check invoices, payments, service history, reminders, and feedback.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="public-capabilities">
+    <div class="container">
+        <div class="public-section-heading">
+            <span>ONE PLATFORM, FOUR WORKSPACES</span>
+            <h2>Built for the people involved in service delivery.</h2>
+        </div>
+
+        <div class="public-capability-grid">
+            <article class="public-capability-card">
+                <span class="public-card-label">CUSTOMER</span>
+                <h3>Vehicle ownership and service access</h3>
+                <p>Register vehicles, create bookings, approve repair work, settle invoices, and manage maintenance reminders.</p>
+            </article>
+
+            <article class="public-capability-card">
+                <span class="public-card-label">MECHANIC</span>
+                <h3>Work order execution</h3>
+                <p>Open assigned work, update service progress, and submit repair recommendations for customer approval.</p>
+            </article>
+
+            <article class="public-capability-card">
+                <span class="public-card-label">MANAGER</span>
+                <h3>Operational visibility</h3>
+                <p>Review workload, completion, feedback, and reporting information across service operations.</p>
+            </article>
+
+            <article class="public-capability-card">
+                <span class="public-card-label">ADMIN</span>
+                <h3>Service control</h3>
+                <p>Manage centres, services, users, bookings, inventory, invoices, and payment processing.</p>
+            </article>
+        </div>
+    </div>
+</section>

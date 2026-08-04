@@ -1,0 +1,33 @@
+# File overview: Example systemd unit that runs AutoCare as a managed Linux service.
+# Review environment-specific values, credentials, ports, and host names before deployment.
+
+[Unit]
+Description=AutoCare ASP.NET Core Application
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+WorkingDirectory=/var/www/autocare
+ExecStart=/usr/bin/dotnet /var/www/autocare/AutoCare.dll
+Restart=always
+RestartSec=10
+KillSignal=SIGINT
+SyslogIdentifier=autocare
+User=autocare
+Group=autocare
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://127.0.0.1:8080
+# Supply all secrets and cloud configuration through a protected EnvironmentFile.
+EnvironmentFile=/etc/autocare/autocare.env
+
+# Keep logs in journald; CloudWatch Agent can collect this unit's journal logs
+# or the collector can receive structured OTLP telemetry.
+StandardOutput=journal
+StandardError=journal
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

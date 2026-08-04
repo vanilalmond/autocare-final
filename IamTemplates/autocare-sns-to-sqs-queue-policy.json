@@ -1,0 +1,17 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowOnlyConfiguredSnsTopic",
+      "Effect": "Allow",
+      "Principal": { "Service": "sns.amazonaws.com" },
+      "Action": "sqs:SendMessage",
+      "Resource": "REPLACE_WITH_AUTOCARE_SQS_QUEUE_ARN",
+      "Condition": {
+        "ArnEquals": {
+          "aws:SourceArn": "REPLACE_WITH_AUTOCARE_SNS_TOPIC_ARN"
+        }
+      }
+    }
+  ]
+}

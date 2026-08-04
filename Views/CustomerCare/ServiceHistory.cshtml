@@ -1,0 +1,269 @@
+@*
+    Page purpose:
+    Displays completed service records available to the customer.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.CustomerCare.CustomerServiceHistoryListViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model AutoCare.ViewModels.CustomerCare.CustomerServiceHistoryListViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Service History";
+
+    // Purpose: Computes invoice badge class so repeated display rules remain consistent.
+    string InvoiceBadgeClass(InvoiceStatus? status) => status switch
+    {
+        InvoiceStatus.Paid => "text-bg-success",
+        InvoiceStatus.Issued => "text-bg-primary",
+        InvoiceStatus.Void => "text-bg-secondary",
+        InvoiceStatus.Draft => "text-bg-warning",
+        _ => "text-bg-secondary"
+    };
+
+    // Purpose: Computes page url so repeated display rules remain consistent.
+    string PageUrl(int pageNumber)
+    {
+        return Url.Action(
+            "ServiceHistory",
+            new
+            {
+                vehicleId = Model.SelectedVehicleId,
+                pageNumber
+            }
+        ) ?? "#";
+    }
+}
+
+<section class="dashboard-header">
+    @* Begin the main page content rendered inside the shared AutoCare layout. *@
+    <div class="container py-5">
+        <span class="dashboard-label">CUSTOMER PORTAL</span>
+        <h1 class="mt-2">Service History</h1>
+        <p class="mb-0">
+            Review completed services, approved repairs, invoices, and feedback.
+        </p>
+    </div>
+</section>
+
+<div class="container py-5">
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    <div class="d-flex flex-column flex-lg-row justify-content-between
+                align-items-lg-center gap-3 mb-4">
+        <div>
+            <h2 class="h3 mb-1">Completed Services</h2>
+            <p class="text-muted mb-0">
+                Select a vehicle to view its completed service records.
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Reminders" class="btn btn-outline-primary">
+                Maintenance Reminders
+            </a>
+            <a asp-action="Feedback" class="btn btn-outline-primary">
+                Service Feedback
+            </a>
+        </div>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (!Model.Vehicles.Any())
+    {
+        <div class="dashboard-card text-center py-5">
+            <div class="dashboard-card-icon">🚘</div>
+            <h3>No active vehicles found</h3>
+            <p class="text-muted mb-0">
+                Add an active vehicle before viewing service history.
+            </p>
+        </div>
+    }
+    else
+    {
+        <div class="dashboard-card mb-4">
+            @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-6">
+                    <label for="vehicleId" class="form-label">Vehicle</label>
+                    <select id="vehicleId" name="vehicleId" class="form-select">
+                        @* Render one interface item for each record supplied by the controller. *@
+                        @foreach (var vehicle in Model.Vehicles)
+                        {
+                            if (Model.SelectedVehicleId == vehicle.VehicleId)
+                            {
+                                <option value="@vehicle.VehicleId" selected>
+                                    @vehicle.RegistrationNumber · @vehicle.DisplayName
+                                </option>
+                            }
+                            else
+                            {
+                                <option value="@vehicle.VehicleId">
+                                    @vehicle.RegistrationNumber · @vehicle.DisplayName
+                                </option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary">
+                        View History
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (!Model.HistoryItems.Any())
+        {
+            <div class="dashboard-card text-center py-5">
+                <div class="dashboard-card-icon">🗂️</div>
+                <h3>No completed services yet</h3>
+                <p class="text-muted mb-0">
+                    Completed service bookings for this vehicle will appear here.
+                </p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive dashboard-card p-0 overflow-hidden">
+                @* Present the supplied records in a structured table for scanning and comparison. *@
+                <table class="table align-middle mb-0" data-table-title="Completed service history">
+                    <thead>
+                        <tr>
+                            <th>Booking</th>
+                            <th>Completed</th>
+                            <th>Services</th>
+                            <th>Total Service Value</th>
+                            <th>Invoice</th>
+                            <th>Feedback</th>
+                            <th class="text-end"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @* Render one interface item for each record supplied by the controller. *@
+                        @foreach (var item in Model.HistoryItems)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@item.BookingReference</strong>
+                                    <span class="d-block small text-muted">
+                                        @item.VehicleRegistrationNumber
+                                    </span>
+                                </td>
+                                <td>
+                                    @(item.CompletedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                                </td>
+                                <td>
+                                    @(string.Join(", ", item.ServiceNames))
+                                </td>
+                                <td>
+                                    MYR @(item.TotalServiceAmount.ToString("N2"))
+                                </td>
+                                <td>
+                                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                    @if (item.HasInvoice)
+                                    {
+                                        <span class="badge @InvoiceBadgeClass(item.InvoiceStatus)">
+                                            @item.InvoiceStatus
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not issued</span>
+                                    }
+                                </td>
+                                <td>
+                                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                    @if (item.HasFeedback)
+                                    {
+                                        <span class="badge text-bg-success">
+                                            @item.FeedbackRating / 5
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not submitted</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <a asp-action="ServiceHistoryDetails"
+                                       asp-route-vehicleId="@Model.SelectedVehicleId"
+                                       asp-route-bookingId="@item.BookingId"
+                                       class="btn btn-outline-primary btn-sm">
+                                        Details
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @* Render this section only when the current model or workflow state satisfies the condition. *@
+            @if (Model.TotalPages > 1)
+            {
+                @* Provide navigation controls for moving between related records or result pages. *@
+                <nav class="mt-4" aria-label="Service history pages">
+                    <ul class="pagination">
+                        <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+                            <a class="page-link"
+                               href="@PageUrl(Model.PageNumber - 1)">
+                                Previous
+                            </a>
+                        </li>
+
+                        @for (var pageIndex = 1; pageIndex <= Model.TotalPages; pageIndex++)
+                        {
+                            <li class="page-item @(pageIndex == Model.PageNumber ? "active" : "")">
+                                <a class="page-link" href="@PageUrl(pageIndex)">
+                                    @pageIndex
+                                </a>
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+                            <a class="page-link"
+                               href="@PageUrl(Model.PageNumber + 1)">
+                                Next
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        }
+    }
+</div>

@@ -1,0 +1,332 @@
+@*
+    Page purpose:
+    Displays the role-aware AutoCare dashboard and links the user to their main tasks.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Common.Constants
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Dashboard";
+
+    string roleTitle;
+    string headline;
+    string description;
+    string primaryText;
+    string primaryController;
+    string primaryAction;
+    string statusLabel;
+
+    if (User.IsInRole(AppRoles.Admin))
+    {
+        roleTitle = "ADMINISTRATION";
+        headline = "Control the service operation.";
+        description = "Manage the core workflows that keep bookings, service centres, inventory, users, invoices, and payments moving.";
+        primaryText = "Manage Bookings";
+        primaryController = "AdminBookings";
+        primaryAction = "Index";
+        statusLabel = "Operational control";
+    }
+    else if (User.IsInRole(AppRoles.Manager))
+    {
+        roleTitle = "MANAGER WORKSPACE";
+        headline = "See the operation clearly.";
+        description = "Review service performance, reports, workload, and customer feedback from one focused workspace.";
+        primaryText = "Open Operations";
+        primaryController = "ManagerOperations";
+        primaryAction = "Index";
+        statusLabel = "Performance overview";
+    }
+    else if (User.IsInRole(AppRoles.Mechanic))
+    {
+        roleTitle = "MECHANIC WORKSPACE";
+        headline = "Keep your work queue moving.";
+        description = "Open assigned work orders, record service updates, and follow repair recommendations through approval.";
+        primaryText = "Open My Work";
+        primaryController = "MechanicBookings";
+        primaryAction = "Index";
+        statusLabel = "Work execution";
+    }
+    else
+    {
+        roleTitle = "CUSTOMER WORKSPACE";
+        headline = "Everything for your vehicle service.";
+        description = "Manage vehicles, bookings, invoices, payments, reminders, and service records in one organised workspace.";
+        primaryText = "Manage Vehicles";
+        primaryController = "CustomerVehicles";
+        primaryAction = "Index";
+        statusLabel = "Vehicle service access";
+    }
+}
+
+<section class="industry-dashboard">
+    <div class="dashboard-hero">
+        <div>
+            <span class="dashboard-role-label">@roleTitle</span>
+            <h1>@headline</h1>
+            <p>@description</p>
+        </div>
+
+        <div class="dashboard-hero-status">
+            <span>WORKSPACE STATUS</span>
+            <strong>@statusLabel</strong>
+            <small>Use the modules below to continue your workflow.</small>
+
+            <a asp-controller="@primaryController"
+               asp-action="@primaryAction"
+               class="btn btn-light">
+                @primaryText
+            </a>
+        </div>
+    </div>
+
+    <div class="dashboard-body">
+        <div class="dashboard-content-header">
+            <div>
+                <span>QUICK ACCESS</span>
+                <h2>Workspace modules</h2>
+            </div>
+
+            <p>Open a module to manage the next stage of your work.</p>
+        </div>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (User.IsInRole(AppRoles.Customer))
+        {
+            <div class="module-card-grid">
+                <article class="module-card">
+                    <span class="module-icon module-icon-blue"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#vehicle")"></use>
+</svg></span>
+                    <div>
+                        <h3>My Vehicles</h3>
+                        <p>Add, update, and maintain the vehicles used for service bookings.</p>
+                    </div>
+                    <a asp-controller="CustomerVehicles" asp-action="Index">Manage Vehicles</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-indigo"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#booking")"></use>
+</svg></span>
+                    <div>
+                        <h3>Service Bookings</h3>
+                        <p>Create appointments, follow booking status, and request reschedules.</p>
+                    </div>
+                    <a asp-controller="CustomerBookings" asp-action="Index">Manage Bookings</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-orange"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#recommendation")"></use>
+</svg></span>
+                    <div>
+                        <h3>Repair Recommendations</h3>
+                        <p>Approve or reject extra repair work suggested during service.</p>
+                    </div>
+                    <a asp-controller="CustomerRepairRecommendations" asp-action="Index">Review Recommendations</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-green"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#payment")"></use>
+</svg></span>
+                    <div>
+                        <h3>Invoices &amp; Payments</h3>
+                        <p>Review issued invoices, create payment attempts, and follow payment status.</p>
+                    </div>
+                    <a asp-controller="CustomerInvoices" asp-action="Index">View Invoices</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-purple"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#history")"></use>
+</svg></span>
+                    <div>
+                        <h3>Service History</h3>
+                        <p>Review completed services, historical repair activity, and prior invoices.</p>
+                    </div>
+                    <a asp-controller="CustomerCare" asp-action="ServiceHistory">View History</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-pink"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#reminder")"></use>
+</svg></span>
+                    <div>
+                        <h3>Maintenance Reminders</h3>
+                        <p>Create mileage or date-based reminders for vehicle maintenance.</p>
+                    </div>
+                    <a asp-controller="CustomerCare" asp-action="Reminders">Manage Reminders</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-slate"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#notification")"></use>
+</svg></span>
+                    <div>
+                        <h3>Notifications</h3>
+                        <p>Read booking, invoice, payment, repair, and maintenance updates.</p>
+                    </div>
+                    <a asp-controller="CustomerCare" asp-action="Notifications">View Notifications</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-yellow"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#feedback")"></use>
+</svg></span>
+                    <div>
+                        <h3>Feedback</h3>
+                        <p>Submit or update feedback after a completed vehicle service.</p>
+                    </div>
+                    <a asp-controller="CustomerCare" asp-action="Feedback">Manage Feedback</a>
+                </article>
+            </div>
+        }
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (User.IsInRole(AppRoles.Mechanic))
+        {
+            <div class="module-card-grid module-card-grid-two">
+                <article class="module-card module-card-featured">
+                    <span class="module-icon module-icon-blue"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#work-order")"></use>
+</svg></span>
+                    <div>
+                        <h3>Assigned Work</h3>
+                        <p>Open work orders, start service, and record every progress update.</p>
+                    </div>
+                    <a asp-controller="MechanicBookings" asp-action="Index">Open My Work</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-orange"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#recommendation")"></use>
+</svg></span>
+                    <div>
+                        <h3>Repair Recommendations</h3>
+                        <p>Create customer approval requests for additional repair work.</p>
+                    </div>
+                    <a asp-controller="MechanicBookings" asp-action="Index">View Assigned Work</a>
+                </article>
+            </div>
+        }
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (User.IsInRole(AppRoles.Manager))
+        {
+            <div class="module-card-grid module-card-grid-three">
+                <article class="module-card module-card-featured">
+                    <span class="module-icon module-icon-blue"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#operations")"></use>
+</svg></span>
+                    <div>
+                        <h3>Operations Dashboard</h3>
+                        <p>Review booking activity, service-centre performance, and mechanic workload.</p>
+                    </div>
+                    <a asp-controller="ManagerOperations" asp-action="Index">Open Operations</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-indigo"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#report")"></use>
+</svg></span>
+                    <div>
+                        <h3>Operational Reports</h3>
+                        <p>Review filtered reports and trends that support planning decisions.</p>
+                    </div>
+                    <a asp-controller="ManagerReports" asp-action="Index">Open Reports</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-yellow"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#feedback")"></use>
+</svg></span>
+                    <div>
+                        <h3>Customer Feedback</h3>
+                        <p>Review service ratings and written feedback from customers.</p>
+                    </div>
+                    <a asp-controller="ManagerOperations" asp-action="Feedback">Review Feedback</a>
+                </article>
+            </div>
+        }
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (User.IsInRole(AppRoles.Admin))
+        {
+            <div class="module-card-grid">
+                <article class="module-card module-card-featured">
+                    <span class="module-icon module-icon-blue"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#admin-bookings")"></use>
+</svg></span>
+                    <div>
+                        <h3>Booking Management</h3>
+                        <p>Confirm or reject bookings and assign eligible mechanics.</p>
+                    </div>
+                    <a asp-controller="AdminBookings" asp-action="Index">Manage Bookings</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-indigo"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#service-centre")"></use>
+</svg></span>
+                    <div>
+                        <h3>Service Centres</h3>
+                        <p>Manage centre details and mechanic eligibility for assignments.</p>
+                    </div>
+                    <a asp-controller="AdminServiceCentres" asp-action="Index">Manage Centres</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-orange"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#catalogue")"></use>
+</svg></span>
+                    <div>
+                        <h3>Service Catalogue</h3>
+                        <p>Create, update, activate, or deactivate available services.</p>
+                    </div>
+                    <a asp-controller="AdminServiceCatalogue" asp-action="Index">Manage Services</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-green"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#inventory")"></use>
+</svg></span>
+                    <div>
+                        <h3>Inventory</h3>
+                        <p>Monitor parts, stock levels, low-stock items, and transactions.</p>
+                    </div>
+                    <a asp-controller="AdminInventory" asp-action="Index">Manage Inventory</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-purple"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#users")"></use>
+</svg></span>
+                    <div>
+                        <h3>User Management</h3>
+                        <p>Create staff accounts and manage role assignments and account status.</p>
+                    </div>
+                    <a asp-controller="AdminUsers" asp-action="Index">Manage Users</a>
+                </article>
+
+                <article class="module-card">
+                    <span class="module-icon module-icon-pink"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+    <use href="@Url.Content("~/icons/autocare-ui-icons.svg#payment")"></use>
+</svg></span>
+                    <div>
+                        <h3>Invoices &amp; Payments</h3>
+                        <p>Create invoices and process pending test-manual payment attempts.</p>
+                    </div>
+                    <a asp-controller="AdminInvoicePayments" asp-action="Index">Manage Invoices</a>
+                </article>
+            </div>
+        }
+    </div>
+</section>

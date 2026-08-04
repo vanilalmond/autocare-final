@@ -1,0 +1,179 @@
+@*
+    Page purpose:
+    Collects the customer's approve or reject decision for an additional repair recommendation.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.RepairRecommendations.CustomerRepairDecisionViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.RepairRecommendations.CustomerRepairDecisionViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = Model.IsApproval
+        ? "Approve Repair Recommendation"
+        : "Reject Repair Recommendation";
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="d-flex flex-column flex-md-row justify-content-between
+                        align-items-md-center gap-3 mb-4">
+                <div>
+                    <h1 class="h2 mb-1">
+                        @(Model.IsApproval
+                            ? "Approve Repair Recommendation"
+                            : "Reject Repair Recommendation")
+                    </h1>
+
+                    <p class="text-muted mb-0">
+                        @Model.BookingReference · @Model.VehicleRegistrationNumber
+                    </p>
+                </div>
+
+                <a asp-action="Details"
+                   asp-route-recommendationId="@Model.RecommendationId"
+                   class="btn btn-outline-secondary">
+                    Back
+                </a>
+            </div>
+
+            <div class="dashboard-card">
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (Model.IsApproval)
+                {
+                    <div class="alert alert-warning">
+                        Approving this recommendation allows the additional repair work to proceed.
+                        Required parts will be reserved from available inventory.
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-light border">
+                        A rejection reason is required so the mechanic and service centre understand your decision.
+                    </div>
+                }
+
+                <section class="repair-decision-brief @(Model.IsApproval ? "is-approval" : "is-rejection")"
+                         aria-label="Repair recommendation decision summary">
+                    <div class="repair-decision-brief-copy">
+                        <span class="repair-decision-brief-label">Decision in progress</span>
+                        <strong>@Model.Title</strong>
+                        <p>
+                            @(Model.IsApproval
+                                ? "Review the estimate and record approval for this additional work."
+                                : "Review the estimate and provide the required reason for rejecting this additional work.")
+                        </p>
+                    </div>
+                    <div class="repair-decision-total">
+                        <span>Estimated total</span>
+                        <strong>RM @Model.EstimatedTotalAmount.ToString("N2")</strong>
+                    </div>
+                </section>
+
+                <div class="mb-4">
+                    <h2 class="h5 mb-1">Recommendation details</h2>
+                    <p class="text-muted mb-0">
+                        Recommended by @Model.MechanicFullName
+                    </p>
+                </div>
+
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (!string.IsNullOrWhiteSpace(Model.MechanicNotes))
+                {
+                    <div class="border rounded p-3 mb-4">
+                        <strong>Mechanic Notes</strong>
+                        <p class="mb-0 mt-1">@Model.MechanicNotes</p>
+                    </div>
+                }
+
+                <div class="table-responsive mb-4">
+                    @* Present the supplied records in a structured table for scanning and comparison. *@
+                    <table class="table align-middle">
+                        <caption class="visually-hidden">
+                            Recommended repair items and estimated costs.
+                        </caption>
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Description</th>
+                                <th>Quantity</th>
+                                <th class="text-end">Estimated Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @* Render one interface item for each record supplied by the controller. *@
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td>@item.ItemType</td>
+                                    <td>@item.Description</td>
+                                    <td>@item.Quantity.ToString("0.##")</td>
+                                    <td class="text-end">
+                                        RM @item.EstimatedLineTotal.ToString("N2")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @* Submit the decide operation using model binding and anti-forgery protection. *@
+                <form asp-action="Decide" method="post" data-submit-once>
+                    <input asp-for="RecommendationId" type="hidden" />
+                    <input asp-for="Decision" type="hidden" />
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="validation-summary text-danger mb-3"
+                         role="alert"
+                         aria-live="assertive"></div>
+
+                    <label asp-for="Notes" class="form-label">
+                        @(Model.IsRejection
+                            ? "Reason for Rejection"
+                            : "Optional Approval Notes")
+                    </label>
+
+                    <textarea asp-for="Notes"
+                              class="form-control"
+                              rows="4"
+                              placeholder="@(Model.IsRejection
+                                  ? "Explain why you are rejecting this recommendation."
+                                  : "Optional message for the mechanic.")"></textarea>
+
+                    <span asp-validation-for="Notes"
+                          class="text-danger"></span>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                        <button type="submit"
+                                class="btn @(Model.IsApproval ? "btn-success" : "btn-danger")"
+                                data-submitting-label="@(Model.IsApproval ? "Saving approval…" : "Saving rejection…")">
+                            @(Model.IsApproval
+                                ? "Confirm Approval"
+                                : "Confirm Rejection")
+                        </button>
+
+                        <a asp-action="Details"
+                           asp-route-recommendationId="@Model.RecommendationId"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Load page-specific validation or JavaScript after the shared layout scripts. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

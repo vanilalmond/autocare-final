@@ -1,0 +1,182 @@
+@*
+    Page purpose:
+    Displays feedback records and operational review information for management.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.CustomerCare.CustomerFeedbackListViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.CustomerCare.CustomerFeedbackListViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Service Feedback";
+}
+
+<section class="dashboard-header">
+    @* Begin the main page content rendered inside the shared AutoCare layout. *@
+    <div class="container py-5">
+        <span class="dashboard-label">CUSTOMER PORTAL</span>
+        <h1 class="mt-2">Service Feedback</h1>
+        <p class="mb-0">
+            Submit and manage feedback for your completed vehicle services.
+        </p>
+    </div>
+</section>
+
+<div class="container py-5">
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    <div class="d-flex flex-column flex-lg-row justify-content-between
+                align-items-lg-center gap-3 mb-4">
+        <div>
+            <h2 class="h3 mb-1">My Feedback</h2>
+            <p class="text-muted mb-0">
+                Review ratings you have submitted and add feedback for eligible services.
+            </p>
+        </div>
+
+        <a asp-action="ServiceHistory"
+           class="btn btn-outline-secondary">
+            Service History
+        </a>
+    </div>
+
+    <div class="dashboard-card mb-4">
+        <h2 class="h4 mb-3">Completed Services Awaiting Feedback</h2>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (!Model.EligibleBookings.Any())
+        {
+            <p class="text-muted mb-0">
+                There are no completed service bookings awaiting feedback.
+            </p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                @* Present the supplied records in a structured table for scanning and comparison. *@
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Booking</th>
+                            <th>Vehicle</th>
+                            <th>Completed</th>
+                            <th class="text-end"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @* Render one interface item for each record supplied by the controller. *@
+                        @foreach (var booking in Model.EligibleBookings)
+                        {
+                            <tr>
+                                <td><strong>@booking.BookingReference</strong></td>
+                                <td>@booking.Vehicle.RegistrationNumber</td>
+                                <td>
+                                    @(booking.UpdatedAt.ToAutoCareTime().ToString("dd MMM yyyy"))
+                                </td>
+                                <td class="text-end">
+                                    <a asp-action="CreateFeedback"
+                                       asp-route-bookingId="@booking.BookingId"
+                                       class="btn btn-primary btn-sm">
+                                        Submit Feedback
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="dashboard-card">
+        <h2 class="h4 mb-3">Submitted Feedback</h2>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (!Model.Feedbacks.Any())
+        {
+            <p class="text-muted mb-0">
+                You have not submitted feedback yet.
+            </p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                @* Present the supplied records in a structured table for scanning and comparison. *@
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Booking</th>
+                            <th>Vehicle</th>
+                            <th>Rating</th>
+                            <th>Comments</th>
+                            <th>Updated</th>
+                            <th class="text-end"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @* Render one interface item for each record supplied by the controller. *@
+                        @foreach (var feedback in Model.Feedbacks)
+                        {
+                            <tr>
+                                <td><strong>@feedback.Booking.BookingReference</strong></td>
+                                <td>@feedback.Booking.Vehicle.RegistrationNumber</td>
+                                <td>
+                                    <span class="badge text-bg-success">
+                                        @feedback.Rating / 5
+                                    </span>
+                                </td>
+                                <td>
+                                    @(string.IsNullOrWhiteSpace(feedback.Comments)
+                                        ? "No written comments."
+                                        : feedback.Comments)
+                                </td>
+                                <td>
+                                    @(feedback.UpdatedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                                </td>
+                                <td class="text-end">
+                                    <a asp-action="EditFeedback"
+                                       asp-route-feedbackId="@feedback.ServiceFeedbackId"
+                                       class="btn btn-outline-primary btn-sm">
+                                        Edit
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

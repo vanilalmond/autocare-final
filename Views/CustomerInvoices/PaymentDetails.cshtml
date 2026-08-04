@@ -1,0 +1,205 @@
+@*
+    Page purpose:
+    Displays one payment transaction, its status, provider references, and related invoice.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.CustomerInvoices.CustomerPaymentDetailsViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model AutoCare.ViewModels.CustomerInvoices.CustomerPaymentDetailsViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Payment Attempt Details";
+
+    // Prepare the payment value used by later page sections.
+    var payment = Model.Payment;
+    // Prepare the invoice value used by later page sections.
+    var invoice = payment.Invoice;
+
+    // Purpose: Computes payment badge class so repeated display rules remain consistent.
+    string PaymentBadgeClass(PaymentTransactionStatus status) => status switch
+    {
+        PaymentTransactionStatus.Succeeded => "text-bg-success",
+        PaymentTransactionStatus.Pending => "text-bg-warning",
+        PaymentTransactionStatus.Failed => "text-bg-danger",
+        PaymentTransactionStatus.Cancelled => "text-bg-secondary",
+        PaymentTransactionStatus.Refunded => "text-bg-info",
+        _ => "text-bg-secondary"
+    };
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    <div class="d-flex flex-column flex-xl-row justify-content-between
+                align-items-xl-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1">Payment Attempt Details</h1>
+            <p class="text-muted mb-0">
+                @payment.PaymentAttemptReference
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Details"
+               asp-route-invoiceId="@payment.InvoiceId"
+               class="btn btn-outline-primary">
+                View Invoice
+            </a>
+
+            <a asp-action="PaymentHistory"
+               class="btn btn-outline-secondary">
+                Payment History
+            </a>
+        </div>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (payment.Status == PaymentTransactionStatus.Pending)
+    {
+        <div class="alert alert-warning">
+            This payment attempt is pending administrator processing in the development TEST_MANUAL workflow.
+        </div>
+    }
+    else if (payment.Status == PaymentTransactionStatus.Succeeded)
+    {
+        <div class="alert alert-success">
+            This payment attempt was completed successfully.
+        </div>
+    }
+    else if (payment.Status == PaymentTransactionStatus.Failed)
+    {
+        <div class="alert alert-danger">
+            This payment attempt failed.
+            @* Render this section only when the current model or workflow state satisfies the condition. *@
+            @if (!string.IsNullOrWhiteSpace(payment.FailureMessage))
+            {
+                <span>@payment.FailureMessage</span>
+            }
+        </div>
+    }
+    else if (payment.Status == PaymentTransactionStatus.Refunded)
+    {
+        <div class="alert alert-info">
+            This payment attempt was refunded.
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Payment Information</h2>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-muted">Payment Status</dt>
+                    <dd class="col-sm-7">
+                        <span class="badge @PaymentBadgeClass(payment.Status)">
+                            @payment.Status
+                        </span>
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Provider</dt>
+                    <dd class="col-sm-7">@payment.PaymentProvider</dd>
+
+                    <dt class="col-sm-5 text-muted">Created</dt>
+                    <dd class="col-sm-7">
+                        @payment.CreatedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt")
+                    </dd>
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (payment.CompletedAt.HasValue)
+                    {
+                        <dt class="col-sm-5 text-muted">Completed</dt>
+                        <dd class="col-sm-7">
+                            @(payment.CompletedAt.Value.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                        </dd>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (payment.FailedAt.HasValue)
+                    {
+                        <dt class="col-sm-5 text-muted">Failed</dt>
+                        <dd class="col-sm-7">
+                            @(payment.FailedAt.Value.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                        </dd>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (payment.RefundedAt.HasValue)
+                    {
+                        <dt class="col-sm-5 text-muted">Refunded</dt>
+                        <dd class="col-sm-7">
+                            @(payment.RefundedAt.Value.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                        </dd>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!string.IsNullOrWhiteSpace(payment.ProviderPaymentReference))
+                    {
+                        <dt class="col-sm-5 text-muted">Provider Reference</dt>
+                        <dd class="col-sm-7">
+                            @payment.ProviderPaymentReference
+                        </dd>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!string.IsNullOrWhiteSpace(payment.ProviderOrderReference))
+                    {
+                        <dt class="col-sm-5 text-muted">Provider Order</dt>
+                        <dd class="col-sm-7">
+                            @payment.ProviderOrderReference
+                        </dd>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!string.IsNullOrWhiteSpace(payment.FailureCode))
+                    {
+                        <dt class="col-sm-5 text-muted">Failure Code</dt>
+                        <dd class="col-sm-7">@payment.FailureCode</dd>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!string.IsNullOrWhiteSpace(payment.FailureMessage))
+                    {
+                        <dt class="col-sm-5 text-muted">Failure Reason</dt>
+                        <dd class="col-sm-7">@payment.FailureMessage</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Invoice Amount</h2>
+
+                <div class="display-6 fw-semibold">
+                    @payment.CurrencyCode @payment.Amount.ToString("N2")
+                </div>
+
+                <p class="text-muted mt-3 mb-0">
+                    Invoice: @invoice.InvoiceNumber
+                </p>
+            </div>
+        </div>
+    </div>
+</div>

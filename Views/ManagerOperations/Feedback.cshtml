@@ -1,0 +1,232 @@
+@*
+    Page purpose:
+    Displays feedback records and operational review information for management.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.ManagerOperations.ManagerFeedbackListViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.ManagerOperations.ManagerFeedbackListViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Customer Feedback";
+
+    // Purpose: Computes page url so repeated display rules remain consistent.
+    string PageUrl(int pageIndex)
+    {
+        return Url.Action(
+            "Feedback",
+            new
+            {
+                rating = Model.SelectedRating,
+                pageNumber = pageIndex
+            }
+        ) ?? "#";
+    }
+
+    // Prepare the five star count value used by later page sections.
+    var fiveStarCount = Model.RatingDistribution
+        .FirstOrDefault(item => item.Rating == 5)
+        ?.Count ?? 0;
+}
+
+<section class="dashboard-header">
+    @* Begin the main page content rendered inside the shared AutoCare layout. *@
+    <div class="container py-5">
+        <span class="dashboard-label">MANAGER PORTAL</span>
+        <h1 class="mt-2">Customer Feedback</h1>
+        <p class="mb-0">
+            Review service ratings and written feedback from completed bookings.
+        </p>
+    </div>
+</section>
+
+<div class="container py-5">
+    <div class="page-toolbar">
+        <div class="page-toolbar-copy">
+            <h2 class="h3">Feedback Overview</h2>
+            <p>@Model.FilteredCount feedback item(s) match the selected filter.</p>
+        </div>
+
+        <div class="manager-action-strip">
+            <a asp-controller="ManagerReports"
+               asp-action="Index"
+               class="btn btn-primary">
+                Open Operational Reports
+            </a>
+
+            <a asp-action="Index"
+               class="btn btn-outline-secondary">
+                Back to Operations
+            </a>
+        </div>
+    </div>
+
+    <div class="summary-grid mb-4">
+        <div class="summary-tile">
+            <span class="summary-tile-label">Average Rating</span>
+            <span class="summary-tile-value">@(Model.AverageRating.ToString("0.00")) / 5</span>
+        </div>
+        <div class="summary-tile">
+            <span class="summary-tile-label">Total Feedback</span>
+            <span class="summary-tile-value">@Model.TotalFeedbackCount</span>
+        </div>
+        <div class="summary-tile">
+            <span class="summary-tile-label">Five-Star Feedback</span>
+            <span class="summary-tile-value">@fiveStarCount</span>
+        </div>
+    </div>
+
+    <section class="report-panel mb-4">
+        <div class="report-panel-header">
+            <h2>Rating Distribution</h2>
+        </div>
+        <div class="report-panel-body">
+            <div class="row g-3">
+                @* Render one interface item for each record supplied by the controller. *@
+                @foreach (var item in Model.RatingDistribution.OrderByDescending(item => item.Rating))
+                {
+                    <div class="col-6 col-md">
+                        <div class="summary-tile text-center h-100">
+                            <span class="rating-stars">@item.Rating ★</span>
+                            <span class="summary-tile-value">@item.Count</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+
+    <div class="filter-card mb-4">
+        @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="rating" class="form-label">Filter by Rating</label>
+                <select id="rating" name="rating" class="form-select">
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!Model.SelectedRating.HasValue)
+                    {
+                        <option value="" selected>All ratings</option>
+                    }
+                    else
+                    {
+                        <option value="">All ratings</option>
+                    }
+
+                    @for (var ratingIndex = 5; ratingIndex >= 1; ratingIndex--)
+                    {
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (Model.SelectedRating == ratingIndex)
+                        {
+                            <option value="@ratingIndex" selected>@ratingIndex Star</option>
+                        }
+                        else
+                        {
+                            <option value="@ratingIndex">@ratingIndex Star</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary">Apply Filter</button>
+                <a asp-action="Feedback" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (!Model.FeedbackItems.Any())
+    {
+        <div class="content-card empty-state">
+            <div class="dashboard-card-icon">💬</div>
+            <h2 class="h4">No feedback found</h2>
+            <p class="text-muted mb-0">
+                Customer feedback appears after completed services are reviewed.
+            </p>
+        </div>
+    }
+    else
+    {
+        <section class="report-panel">
+            <div class="report-panel-header">
+                <h2>Feedback Records</h2>
+            </div>
+            <div class="report-panel-body p-0">
+                <div class="table-responsive">
+                    @* Present the supplied records in a structured table for scanning and comparison. *@
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Rating</th>
+                                <th>Customer / Vehicle</th>
+                                <th>Booking</th>
+                                <th>Comments</th>
+                                <th>Last Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @* Render one interface item for each record supplied by the controller. *@
+                            @foreach (var feedback in Model.FeedbackItems)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="data-row-title">@feedback.Rating / 5</span>
+                                        <span class="data-row-subtitle rating-stars">
+                                            @for (var starIndex = 1; starIndex <= feedback.Rating; starIndex++)
+                                            {
+                                                <span>★</span>
+                                            }
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="data-row-title">@feedback.CustomerFullName</span>
+                                        <span class="data-row-subtitle">@feedback.VehicleRegistrationNumber</span>
+                                    </td>
+                                    <td>@feedback.BookingReference</td>
+                                    <td>
+                                        @(string.IsNullOrWhiteSpace(feedback.Comments)
+                                            ? "No written comments."
+                                            : feedback.Comments)
+                                    </td>
+                                    <td>@feedback.UpdatedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (Model.TotalPages > 1)
+        {
+            @* Provide navigation controls for moving between related records or result pages. *@
+            <nav class="mt-4" aria-label="Feedback pages">
+                <ul class="pagination">
+                    <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(Model.PageNumber - 1)">Previous</a>
+                    </li>
+
+                    @for (var pageIndex = 1; pageIndex <= Model.TotalPages; pageIndex++)
+                    {
+                        <li class="page-item @(pageIndex == Model.PageNumber ? "active" : "")">
+                            <a class="page-link" href="@PageUrl(pageIndex)">@pageIndex</a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" href="@PageUrl(Model.PageNumber + 1)">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    }
+</div>

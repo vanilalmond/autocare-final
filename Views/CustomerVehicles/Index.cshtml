@@ -1,0 +1,179 @@
+@*
+    Page purpose:
+    Displays the main customer vehicles list, filters, paging controls, and navigation actions.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    IReadOnlyList<AutoCare.Models.Vehicle>
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model IReadOnlyList<AutoCare.Models.Vehicle>
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "My Vehicles";
+
+    // Prepare the active vehicle count value used by later page sections.
+    var activeVehicleCount = Model.Count;
+    // Prepare the mileage recorded count value used by later page sections.
+    var mileageRecordedCount = Model.Count(
+        vehicle => vehicle.MileageKm.HasValue
+    );
+
+    // Prepare the total recorded mileage value used by later page sections.
+    var totalRecordedMileage = Model
+        .Where(vehicle => vehicle.MileageKm.HasValue)
+        .Sum(vehicle => vehicle.MileageKm ?? 0);
+}
+
+<section class="page-screen">
+    <div class="page-heading-bar">
+        <div>
+            <span>VEHICLE MANAGEMENT</span>
+            <h1>My vehicles</h1>
+            <p>Maintain the vehicles available for service bookings.</p>
+        </div>
+
+        <a asp-action="Create"
+           class="btn btn-primary">
+            Add Vehicle
+        </a>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+            @successMessage
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+            @errorMessage
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close">
+            </button>
+        </div>
+    }
+
+    <div class="vehicle-metrics">
+        <article>
+            <span>ACTIVE VEHICLES</span>
+            <strong>@activeVehicleCount</strong>
+            <small>Available for bookings</small>
+        </article>
+
+        <article>
+            <span>MILEAGE RECORDED</span>
+            <strong>@mileageRecordedCount</strong>
+            <small>With current odometer data</small>
+        </article>
+
+        <article>
+            <span>TOTAL MILEAGE</span>
+            <strong>@totalRecordedMileage.ToString("N0") km</strong>
+            <small>Across all vehicles</small>
+        </article>
+    </div>
+
+    <section class="vehicle-panel">
+        <div class="panel-heading">
+            <div>
+                <span>REGISTERED GARAGE</span>
+                <h2>Vehicles ready for service</h2>
+            </div>
+            <strong>@activeVehicleCount vehicle@(activeVehicleCount == 1 ? "" : "s")</strong>
+        </div>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (!Model.Any())
+        {
+            <div class="empty-state">
+                <span class="empty-state-icon">V</span>
+                <h2>No vehicles added yet</h2>
+                <p>Add a vehicle to start creating service bookings.</p>
+                <a asp-action="Create" class="btn btn-primary">Add Vehicle</a>
+            </div>
+        }
+        else
+        {
+            <div class="vehicle-industry-grid">
+                @* Render one interface item for each record supplied by the controller. *@
+                @foreach (var vehicle in Model)
+                {
+                    <article class="vehicle-industry-card">
+                        <div class="vehicle-industry-card-head">
+                            <span class="vehicle-plate">@vehicle.RegistrationNumber</span>
+                            <span class="vehicle-live-status">Active</span>
+                        </div>
+
+                        <div class="vehicle-industry-title">
+                            <span class="vehicle-industry-avatar">V</span>
+                            <div>
+                                <h3>@vehicle.Manufacturer @vehicle.Model</h3>
+                                <p>@(vehicle.Variant ?? "Vehicle details")</p>
+                            </div>
+                        </div>
+
+                        <div class="vehicle-data-grid">
+                            <div>
+                                <span>MODEL YEAR</span>
+                                <strong>@(vehicle.ModelYear?.ToString() ?? "Not recorded")</strong>
+                            </div>
+
+                            <div>
+                                <span>COLOUR</span>
+                                <strong>@(vehicle.Colour ?? "Not recorded")</strong>
+                            </div>
+
+                            <div>
+                                <span>MILEAGE</span>
+                                <strong>
+                                    @(vehicle.MileageKm.HasValue
+                                        ? $"{vehicle.MileageKm.Value:N0} km"
+                                        : "Not recorded")
+                                </strong>
+                            </div>
+
+                            <div class="vehicle-data-wide">
+                                <span>VEHICLE IDENTIFICATION NUMBER</span>
+                                <strong>@(vehicle.Vin ?? "Not recorded")</strong>
+                            </div>
+                        </div>
+
+                        <div class="vehicle-industry-actions">
+                            <a asp-action="Edit"
+                               asp-route-vehicleId="@vehicle.VehicleId"
+                               class="btn btn-outline-primary">
+                                Edit Details
+                            </a>
+
+                            <a asp-action="Deactivate"
+                               asp-route-vehicleId="@vehicle.VehicleId"
+                               class="btn btn-outline-danger">
+                                Deactivate
+                            </a>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</section>

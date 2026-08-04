@@ -1,0 +1,355 @@
+@*
+    Page purpose:
+    Displays the complete customer bookings record and the actions currently allowed by its workflow state.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.Bookings.CustomerBookingDetailsViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Models.Enums
+@model AutoCare.ViewModels.Bookings.CustomerBookingDetailsViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Booking Details";
+
+    // Prepare the booking value used by later page sections.
+    var booking = Model.Booking;
+    // Prepare the appointment value used by later page sections.
+    var appointment =
+        booking.ScheduledAppointmentAt ??
+        booking.RequestedAppointmentAt;
+
+    // Prepare the latest pending reschedule request value used by later page sections.
+    var latestPendingRescheduleRequest = Model.RescheduleRequests
+        .Where(request =>
+            request.Status == BookingRescheduleRequestStatus.Pending
+        )
+        .OrderByDescending(request => request.UpdatedAt)
+        .ThenByDescending(request => request.CreatedAt)
+        .FirstOrDefault();
+
+    // Prepare the status class value used by later page sections.
+    var statusClass = booking.Status switch
+    {
+        BookingStatus.Pending => "text-bg-warning",
+        BookingStatus.Confirmed => "text-bg-primary",
+        BookingStatus.Assigned => "text-bg-info",
+        BookingStatus.InProgress => "text-bg-info",
+        BookingStatus.Completed => "text-bg-success",
+        BookingStatus.Rejected => "text-bg-danger",
+        BookingStatus.Cancelled => "text-bg-secondary",
+        _ => "text-bg-secondary"
+    };
+
+    // Prepare the lifecycle steps value used by later page sections.
+    var lifecycleSteps = new[]
+    {
+        "Requested",
+        "Confirmed",
+        "Assigned",
+        "In Progress",
+        "Completed"
+    };
+
+    // Prepare the current lifecycle step value used by later page sections.
+    var currentLifecycleStep = booking.Status switch
+    {
+        BookingStatus.Pending => 0,
+        BookingStatus.Confirmed => 1,
+        BookingStatus.Assigned => 2,
+        BookingStatus.InProgress => 3,
+        BookingStatus.Completed => 4,
+        _ => -1
+    };
+
+    // Prepare the is terminal booking status value used by later page sections.
+    var isTerminalBookingStatus =
+        booking.Status is BookingStatus.Rejected or BookingStatus.Cancelled;
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <partial name="_FlashMessages" />
+
+    <div class="d-flex flex-column flex-lg-row justify-content-between
+                align-items-lg-center gap-3 mb-4">
+        <div>
+            <span class="badge @statusClass mb-2">Status: @booking.Status</span>
+            <h1 class="h2 mb-1">@booking.BookingReference</h1>
+            <p class="text-muted mb-0">
+                Created @booking.CreatedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt")
+            </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            @* Render this section only when the current model or workflow state satisfies the condition. *@
+            @if (Model.CanCancelOrReschedule)
+            {
+                <a asp-action="Reschedule"
+                   asp-route-bookingId="@booking.BookingId"
+                   class="btn btn-outline-primary">
+                    @(latestPendingRescheduleRequest is null
+                        ? "Request Reschedule"
+                        : "Update Pending Reschedule")
+                </a>
+
+                <a asp-action="Cancel"
+                   asp-route-bookingId="@booking.BookingId"
+                   class="btn btn-outline-danger">
+                    Cancel Booking
+                </a>
+            }
+
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                Back to Bookings
+            </a>
+        </div>
+    </div>
+
+    <section class="dashboard-card booking-lifecycle-card mb-4"
+             aria-labelledby="booking-lifecycle-heading">
+        <div class="d-flex flex-column flex-md-row justify-content-between
+                    align-items-md-center gap-2 mb-3">
+            <div>
+                <h2 id="booking-lifecycle-heading" class="h5 mb-1">
+                    Service Lifecycle
+                </h2>
+                <p class="text-muted small mb-0">
+                    This shows the current booking stage. Status changes remain managed through the existing service workflow.
+                </p>
+            </div>
+            <span class="badge @statusClass">Current: @booking.Status</span>
+        </div>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (isTerminalBookingStatus)
+        {
+            <div class="booking-terminal-status">
+                <strong>@booking.Status</strong>
+                <span>
+                    This booking reached a terminal status before service completion.
+                </span>
+            </div>
+        }
+        else
+        {
+            <ol class="booking-lifecycle" aria-label="Booking service lifecycle">
+                @for (var index = 0; index < lifecycleSteps.Length; index++)
+                {
+                    var stepState = index < currentLifecycleStep
+                        ? "is-complete"
+                        : index == currentLifecycleStep
+                            ? "is-current"
+                            : string.Empty;
+
+                    <li class="@stepState">
+                        <span class="booking-lifecycle-marker" aria-hidden="true">
+                            @(index + 1)
+                        </span>
+                        <span>@lifecycleSteps[index]</span>
+                    </li>
+                }
+            </ol>
+        }
+    </section>
+
+    <section class="appointment-summary-grid mb-4"
+             aria-label="Appointment and reschedule summary">
+        <article class="appointment-summary-card">
+            <span class="appointment-summary-label">Current appointment</span>
+            <strong>
+                @appointment.ToAutoCareTime().ToString("dddd, dd MMMM yyyy · hh:mm tt")
+            </strong>
+            <p>
+                This is the active booking time until an administrator confirms an approved change.
+            </p>
+        </article>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (latestPendingRescheduleRequest is not null)
+        {
+            <article class="appointment-summary-card is-pending">
+                <span class="appointment-summary-label">Requested replacement</span>
+                <strong>
+                    @(latestPendingRescheduleRequest.RequestedAppointmentAt
+                        .ToAutoCareTime()
+                        .ToString("dddd, dd MMMM yyyy · hh:mm tt"))
+                </strong>
+                <p>
+                    Awaiting administrator approval. The latest pending request replaces any earlier pending request.
+                </p>
+            </article>
+        }
+        else
+        {
+            <article class="appointment-summary-card is-neutral">
+                <span class="appointment-summary-label">Reschedule status</span>
+                <strong>No pending request</strong>
+                <p>
+                    No appointment change is waiting for administrator review.
+                </p>
+            </article>
+        }
+    </section>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Booking Details</h2>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-muted">Vehicle</dt>
+                    <dd class="col-sm-7">
+                        @(booking.Vehicle?.RegistrationNumber ?? "Not available")
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Service Centre</dt>
+                    <dd class="col-sm-7">
+                        @(booking.ServiceCentre?.Name ?? "Not available")
+                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                        @if (booking.ServiceCentre is not null)
+                        {
+                            <span class="d-block small text-muted">
+                                @booking.ServiceCentre.AddressLine1,
+                                @booking.ServiceCentre.City
+                            </span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-5 text-muted">Customer Notes</dt>
+                    <dd class="col-sm-7">
+                        @(string.IsNullOrWhiteSpace(booking.CustomerNotes)
+                            ? "No notes provided."
+                            : booking.CustomerNotes)
+                    </dd>
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!string.IsNullOrWhiteSpace(booking.AdminNotes))
+                    {
+                        <dt class="col-sm-5 text-muted">Administrator Notes</dt>
+                        <dd class="col-sm-7">@booking.AdminNotes</dd>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!string.IsNullOrWhiteSpace(booking.CancellationReason))
+                    {
+                        <dt class="col-sm-5 text-muted">Cancellation Reason</dt>
+                        <dd class="col-sm-7">@booking.CancellationReason</dd>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!string.IsNullOrWhiteSpace(booking.RejectionReason))
+                    {
+                        <dt class="col-sm-5 text-muted">Rejection Reason</dt>
+                        <dd class="col-sm-7">@booking.RejectionReason</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="dashboard-card h-100">
+                <h2 class="h5 mb-3">Selected Services</h2>
+
+                <ul class="list-group list-group-flush">
+                    @* Render one interface item for each record supplied by the controller. *@
+                    @foreach (var item in booking.BookingServiceItems
+                        .OrderBy(item => item.ServiceNameSnapshot))
+                    {
+                        <li class="list-group-item px-0">
+                            <div class="d-flex justify-content-between gap-3">
+                                <div>
+                                    <strong>@item.ServiceNameSnapshot</strong>
+                                    <span class="d-block small text-muted">
+                                        @item.EstimatedDurationMinutesAtBooking minutes
+                                    </span>
+                                </div>
+                                <span>RM @item.BasePriceAtBooking.ToString("N2")</span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+
+                <hr />
+
+                <div class="d-flex justify-content-between">
+                    <strong>Estimated Total</strong>
+                    <strong>
+                        RM @(booking.BookingServiceItems.Sum(item => item.BasePriceAtBooking).ToString("N2"))
+                    </strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="dashboard-card">
+                <div class="d-flex flex-column flex-md-row justify-content-between
+                            align-items-md-center gap-2 mb-3">
+                    <div>
+                        <h2 class="h5 mb-1">Reschedule Requests</h2>
+                        <p class="text-muted small mb-0">
+                            Requests need administrator approval before an appointment changes.
+                        </p>
+                    </div>
+
+                    <a asp-action="RescheduleRequests"
+                       class="btn btn-outline-secondary btn-sm">
+                        View All Requests
+                    </a>
+                </div>
+
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (!Model.RescheduleRequests.Any())
+                {
+                    <p class="text-muted mb-0">
+                        No reschedule requests have been submitted for this booking.
+                    </p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        @* Present the supplied records in a structured table for scanning and comparison. *@
+                        <table class="table align-middle mb-0">
+                            <caption class="visually-hidden">
+                                Reschedule requests for booking @booking.BookingReference
+                            </caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Requested Time</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Reason</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @* Render one interface item for each record supplied by the controller. *@
+                                @foreach (var request in Model.RescheduleRequests
+                                    .OrderByDescending(request => request.UpdatedAt)
+                                    .ThenByDescending(request => request.CreatedAt))
+                                {
+                                    <tr>
+                                        <td>
+                                            @(request.RequestedAppointmentAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                                        </td>
+                                        <td>@request.Status</td>
+                                        <td>
+                                            @(string.IsNullOrWhiteSpace(request.CustomerReason)
+                                                ? "—"
+                                                : request.CustomerReason)
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

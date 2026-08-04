@@ -1,0 +1,265 @@
+@*
+    Page purpose:
+    Displays the customer's notification centre with read-state and related-workflow links.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.CustomerCare.CustomerNotificationsViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using AutoCare.Common.Time
+@using AutoCare.Models.Enums
+@model AutoCare.ViewModels.CustomerCare.CustomerNotificationsViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Notifications";
+
+    // Purpose: Computes page url so repeated display rules remain consistent.
+    string PageUrl(int pageNumber)
+    {
+        return Url.Action(
+            "Notifications",
+            new
+            {
+                isRead = Model.SelectedIsRead,
+                pageNumber
+            }
+        ) ?? "#";
+    }
+
+    // Prepare the local today value used by later page sections.
+    var localToday = AutoCareTime.Now.Date;
+
+    // Purpose: Computes get notification group label so repeated display rules remain consistent.
+    string GetNotificationGroupLabel(DateTimeOffset createdAt)
+    {
+        // Prepare the local date value used by later page sections.
+        var localDate = createdAt.ToAutoCareTime().Date;
+
+        if (localDate == localToday)
+        {
+            return "Today";
+        }
+
+        if (localDate >= localToday.AddDays(-6))
+        {
+            return "Earlier this week";
+        }
+
+        return "Older";
+    }
+}
+
+<section class="dashboard-header">
+    @* Begin the main page content rendered inside the shared AutoCare layout. *@
+    <div class="container py-5">
+        <span class="dashboard-label">CUSTOMER PORTAL</span>
+        <h1 class="mt-2">Notifications</h1>
+        <p class="mb-0">
+            View updates about bookings, invoices, payments, reminders, and repairs.
+        </p>
+    </div>
+</section>
+
+<div class="container py-5">
+    <partial name="_FlashMessages" />
+
+    <div class="d-flex flex-column flex-lg-row justify-content-between
+                align-items-lg-center gap-3 mb-4">
+        <div>
+            <h2 class="h3 mb-1">My Notifications</h2>
+            <p class="text-muted mb-0">
+                @Model.UnreadCount unread notification(s).
+            </p>
+        </div>
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (Model.UnreadCount > 0)
+        {
+            @* Submit the mark all notifications read operation using model binding and anti-forgery protection. *@
+            <form asp-action="MarkAllNotificationsRead" method="post" data-submit-once>
+                <button type="submit"
+                        class="btn btn-outline-primary"
+                        data-submitting-label="Marking notifications as read…">
+                    Mark All as Read
+                </button>
+            </form>
+        }
+    </div>
+
+    <div class="dashboard-card mb-4">
+        @* Submit the surrounding workflow form using the configured action and HTTP method. *@
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="isRead" class="form-label">Read Status</label>
+                <select id="isRead" name="isRead" class="form-select">
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (!Model.SelectedIsRead.HasValue)
+                    {
+                        <option value="" selected>All notifications</option>
+                    }
+                    else
+                    {
+                        <option value="">All notifications</option>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (Model.SelectedIsRead == false)
+                    {
+                        <option value="false" selected>Unread only</option>
+                    }
+                    else
+                    {
+                        <option value="false">Unread only</option>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (Model.SelectedIsRead == true)
+                    {
+                        <option value="true" selected>Read only</option>
+                    }
+                    else
+                    {
+                        <option value="true">Read only</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary">
+                    Apply Filter
+                </button>
+
+                <a asp-action="Notifications"
+                   class="btn btn-outline-secondary">
+                    Reset
+                </a>
+            </div>
+        </form>
+    </div>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (!Model.Notifications.Any())
+    {
+        <div class="dashboard-card text-center py-5">
+            <div class="dashboard-card-icon">🔔</div>
+            <h3>No notifications found</h3>
+            <p class="text-muted mb-0">
+                Important updates will appear here.
+            </p>
+        </div>
+    }
+    else
+    {
+        var groupIndex = 0;
+
+        @* Render one interface item for each record supplied by the controller. *@
+        @foreach (var notificationGroup in Model.Notifications.GroupBy(
+            notification => GetNotificationGroupLabel(notification.CreatedAt)))
+        {
+            var groupHeadingId = $"notification-group-{groupIndex}";
+            groupIndex++;
+
+            <section class="notification-group" aria-labelledby="@groupHeadingId">
+                <h3 id="@groupHeadingId" class="notification-group-heading">
+                    @notificationGroup.Key
+                </h3>
+
+                <div class="list-group list-group-flush">
+                    @* Render one interface item for each record supplied by the controller. *@
+                    @foreach (var notification in notificationGroup)
+                    {
+                        <div class="list-group-item p-4 notification-item @(notification.IsRead ? "" : "is-unread")">
+                            <div class="d-flex flex-column flex-lg-row
+                                        justify-content-between gap-3">
+                                <div>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                        @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                        @if (!notification.IsRead)
+                                        {
+                                            <span class="notification-read-state">Unread</span>
+                                            <span class="visually-hidden">This notification has not been read.</span>
+                                        }
+
+                                        <span class="small text-muted">
+                                            @notification.NotificationType
+                                        </span>
+                                    </div>
+
+                                    <h4 class="h5">@notification.Title</h4>
+                                    <p class="mb-2">@notification.Message</p>
+                                    <span class="small text-muted">
+                                        @(notification.CreatedAt.ToAutoCareTime().ToString("dd MMM yyyy, hh:mm tt"))
+                                    </span>
+                                </div>
+
+                                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                                @if (!notification.IsRead)
+                                {
+                                    @* Submit the mark notification read operation using model binding and anti-forgery protection. *@
+                                    <form asp-action="MarkNotificationRead"
+                                          method="post"
+                                          class="align-self-lg-start"
+                                          data-submit-once>
+                                        <input type="hidden"
+                                               name="notificationId"
+                                               value="@notification.InAppNotificationId" />
+                                        <input type="hidden"
+                                               name="isRead"
+                                               value="@Model.SelectedIsRead" />
+                                        <input type="hidden"
+                                               name="pageNumber"
+                                               value="@Model.PageNumber" />
+                                        <button type="submit"
+                                                class="btn btn-outline-primary btn-sm"
+                                                data-submitting-label="Marking as read…">
+                                            Mark as Read
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+
+        @* Render this section only when the current model or workflow state satisfies the condition. *@
+        @if (Model.TotalPages > 1)
+        {
+            @* Provide navigation controls for moving between related records or result pages. *@
+            <nav class="mt-4" aria-label="Notification pages">
+                <ul class="pagination">
+                    <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+                        <a class="page-link"
+                           href="@PageUrl(Model.PageNumber - 1)">
+                            Previous
+                        </a>
+                    </li>
+
+                    @for (var pageIndex = 1; pageIndex <= Model.TotalPages; pageIndex++)
+                    {
+                        <li class="page-item @(pageIndex == Model.PageNumber ? "active" : "")">
+                            <a class="page-link" href="@PageUrl(pageIndex)">
+                                @pageIndex
+                            </a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link"
+                           href="@PageUrl(Model.PageNumber + 1)">
+                            Next
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    }
+</div>

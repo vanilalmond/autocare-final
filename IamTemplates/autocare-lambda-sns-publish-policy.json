@@ -1,0 +1,11 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "PublishAutoCareCloudEvents",
+      "Effect": "Allow",
+      "Action": "sns:Publish",
+      "Resource": "REPLACE_WITH_AUTOCARE_SNS_TOPIC_ARN"
+    }
+  ]
+}

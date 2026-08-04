@@ -1,0 +1,471 @@
+@*
+    Page purpose:
+    Renders the reusable layout partial used by the shared interface.
+
+    Developer guidance:
+    A parent Razor view includes this partial to keep shared interface markup and behavior in one place.
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@using System
+@using AutoCare.Common.Constants
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    // Prepare the is authenticated value used by later page sections.
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    // Prepare the is customer value used by later page sections.
+    var isCustomer = User.IsInRole(AppRoles.Customer);
+    // Prepare the is mechanic value used by later page sections.
+    var isMechanic = User.IsInRole(AppRoles.Mechanic);
+    // Prepare the is manager value used by later page sections.
+    var isManager = User.IsInRole(AppRoles.Manager);
+    // Prepare the is admin value used by later page sections.
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    // Prepare the page title value used by later page sections.
+    var pageTitle = ViewData["Title"]?.ToString() ?? "Workspace";
+
+    // Prepare the current controller value used by later page sections.
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    // Prepare the current action value used by later page sections.
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    // Prepare the current page value used by later page sections.
+    var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? string.Empty;
+
+    // Purpose: Computes is route active so repeated display rules remain consistent.
+    bool IsRouteActive(string controller, string? action = null)
+    {
+        if (!string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return string.IsNullOrWhiteSpace(action) ||
+               string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Purpose: Computes is identity page active so repeated display rules remain consistent.
+    bool IsIdentityPageActive(string page) =>
+        string.Equals(currentPage, page, StringComparison.OrdinalIgnoreCase);
+
+    // Purpose: Computes active link class so repeated display rules remain consistent.
+    string ActiveLinkClass(bool isActive) =>
+        isActive ? "is-active" : string.Empty;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@pageTitle - AutoCare</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/AutoCare.styles.css" asp-append-version="true" />
+</head>
+
+<body class="autocare-app @(isAuthenticated ? "app-authenticated" : "app-public")">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    @* Render this section only when the current model or workflow state satisfies the condition. *@
+    @if (!isAuthenticated)
+    {
+        var homeIsActive = IsRouteActive("Home", "Index");
+        var loginIsActive = IsIdentityPageActive("/Account/Login");
+        var registerIsActive = IsIdentityPageActive("/Account/Register");
+
+        <header class="public-header">
+            @* Provide navigation controls for moving between related records or result pages. *@
+            <nav class="navbar navbar-expand-lg public-navbar" aria-label="Public navigation">
+                @* Begin the main page content rendered inside the shared AutoCare layout. *@
+                <div class="container">
+                    <a class="navbar-brand brand-lockup"
+                       asp-controller="Home"
+                       asp-action="Index">
+                        <span class="brand-symbol" aria-hidden="true">A</span>
+                        <span>
+                            <strong>AutoCare</strong>
+                            <small>Vehicle Service Platform</small>
+                        </span>
+                    </a>
+
+                    <button class="navbar-toggler"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#publicNavbar"
+                            aria-controls="publicNavbar"
+                            aria-expanded="false"
+                            aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+
+                    <div class="collapse navbar-collapse" id="publicNavbar">
+                        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+                            <li class="nav-item">
+                                <a class="nav-link @ActiveLinkClass(homeIsActive)"
+                                   asp-controller="Home"
+                                   asp-action="Index"
+                                   aria-current="@(homeIsActive ? "page" : null)">
+                                    Home
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @ActiveLinkClass(loginIsActive)"
+                                   asp-area="Identity"
+                                   asp-page="/Account/Login"
+                                   aria-current="@(loginIsActive ? "page" : null)">
+                                    Login
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="btn btn-primary public-register-button @ActiveLinkClass(registerIsActive)"
+                                   asp-area="Identity"
+                                   asp-page="/Account/Register"
+                                   aria-current="@(registerIsActive ? "page" : null)">
+                                    Create Account
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <main id="main-content" class="public-main" tabindex="-1">
+            @RenderBody()
+        </main>
+
+        <footer class="public-footer">
+            <div class="container">
+                <span>© 2026 AutoCare Cloud</span>
+                <a asp-controller="Home"
+                   asp-action="Privacy">
+                    Privacy
+                </a>
+            </div>
+        </footer>
+    }
+    else
+    {
+        var dashboardIsActive = IsRouteActive("Home", "Dashboard");
+
+        <div class="app-frame">
+            <div class="app-sidebar-backdrop" data-sidebar-backdrop hidden></div>
+
+            <aside id="appSidebar"
+                   class="app-sidebar"
+                   aria-label="Application navigation">
+                <div class="sidebar-mobile-controls d-xl-none">
+                    <span class="sidebar-mobile-label">Navigation</span>
+                    <button class="sidebar-close"
+                            type="button"
+                            data-sidebar-close
+                            aria-label="Close application menu">
+                        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                            <path d="M6 6l12 12M18 6 6 18" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="sidebar-brand">
+                    <a class="brand-lockup"
+                       asp-controller="Home"
+                       asp-action="Dashboard">
+                        <span class="brand-symbol" aria-hidden="true">A</span>
+                        <span>
+                            <strong>AutoCare</strong>
+                            <small>Service Operations</small>
+                        </span>
+                    </a>
+                </div>
+
+                @* Provide navigation controls for moving between related records or result pages. *@
+                <nav class="sidebar-nav" aria-label="Application navigation">
+                    <p class="sidebar-label">WORKSPACE</p>
+
+                    <a class="sidebar-link @ActiveLinkClass(dashboardIsActive)"
+                       asp-controller="Home"
+                       asp-action="Dashboard"
+                       aria-current="@(dashboardIsActive ? "page" : null)">
+                        <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#dashboard")"></use>
+                            </svg>
+                        <span>Dashboard</span>
+                    </a>
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (isCustomer)
+                    {
+                        var vehiclesIsActive = IsRouteActive("CustomerVehicles");
+                        var bookingsIsActive = IsRouteActive("CustomerBookings");
+                        var recommendationsIsActive = IsRouteActive("CustomerRepairRecommendations");
+                        var invoicesIsActive = IsRouteActive("CustomerInvoices");
+                        var serviceHistoryIsActive = IsRouteActive("CustomerCare", "ServiceHistory");
+                        var remindersIsActive = IsRouteActive("CustomerCare", "Reminders");
+                        var notificationsIsActive = IsRouteActive("CustomerCare", "Notifications");
+                        var feedbackIsActive = IsRouteActive("CustomerCare", "Feedback");
+
+                        <p class="sidebar-label">CUSTOMER SERVICES</p>
+
+                        <a class="sidebar-link @ActiveLinkClass(vehiclesIsActive)"
+                           asp-controller="CustomerVehicles"
+                           asp-action="Index"
+                           aria-current="@(vehiclesIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#vehicle")"></use>
+                            </svg>
+                            <span>My Vehicles</span>
+                        </a>
+
+                        <a class="sidebar-link @ActiveLinkClass(bookingsIsActive)"
+                           asp-controller="CustomerBookings"
+                           asp-action="Index"
+                           aria-current="@(bookingsIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#booking")"></use>
+                            </svg>
+                            <span>Service Bookings</span>
+                        </a>
+
+                        <a class="sidebar-link @ActiveLinkClass(recommendationsIsActive)"
+                           asp-controller="CustomerRepairRecommendations"
+                           asp-action="Index"
+                           aria-current="@(recommendationsIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#recommendation")"></use>
+                            </svg>
+                            <span>Repair Recommendations</span>
+                        </a>
+
+                        <a class="sidebar-link @ActiveLinkClass(invoicesIsActive)"
+                           asp-controller="CustomerInvoices"
+                           asp-action="Index"
+                           aria-current="@(invoicesIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#invoice")"></use>
+                            </svg>
+                            <span>Invoices &amp; Payments</span>
+                        </a>
+
+                        <a class="sidebar-link @ActiveLinkClass(serviceHistoryIsActive)"
+                           asp-controller="CustomerCare"
+                           asp-action="ServiceHistory"
+                           aria-current="@(serviceHistoryIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#history")"></use>
+                            </svg>
+                            <span>Service History</span>
+                        </a>
+
+                        <a class="sidebar-link @ActiveLinkClass(remindersIsActive)"
+                           asp-controller="CustomerCare"
+                           asp-action="Reminders"
+                           aria-current="@(remindersIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#reminder")"></use>
+                            </svg>
+                            <span>Maintenance Reminders</span>
+                        </a>
+
+                        <a class="sidebar-link @ActiveLinkClass(notificationsIsActive)"
+                           asp-controller="CustomerCare"
+                           asp-action="Notifications"
+                           aria-current="@(notificationsIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#notification")"></use>
+                            </svg>
+                            <span>Notifications</span>
+                        </a>
+
+                        <a class="sidebar-link @ActiveLinkClass(feedbackIsActive)"
+                           asp-controller="CustomerCare"
+                           asp-action="Feedback"
+                           aria-current="@(feedbackIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#feedback")"></use>
+                            </svg>
+                            <span>Feedback</span>
+                        </a>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (isMechanic)
+                    {
+                        var assignedWorkIsActive = IsRouteActive("MechanicBookings");
+
+                        <p class="sidebar-label">MECHANIC WORK</p>
+
+                        <a class="sidebar-link @ActiveLinkClass(assignedWorkIsActive)"
+                           asp-controller="MechanicBookings"
+                           asp-action="Index"
+                           aria-current="@(assignedWorkIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#work-order")"></use>
+                            </svg>
+                            <span>Assigned Work</span>
+                        </a>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (isManager)
+                    {
+                        var operationsIsActive = IsRouteActive("ManagerOperations", "Index");
+                        var reportsIsActive = IsRouteActive("ManagerReports");
+                        var managerFeedbackIsActive = IsRouteActive("ManagerOperations", "Feedback");
+
+                        <p class="sidebar-label">MANAGER TOOLS</p>
+
+                        <a class="sidebar-link @ActiveLinkClass(operationsIsActive)"
+                           asp-controller="ManagerOperations"
+                           asp-action="Index"
+                           aria-current="@(operationsIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#operations")"></use>
+                            </svg>
+                            <span>Operations Dashboard</span>
+                        </a>
+
+                        <a class="sidebar-link @ActiveLinkClass(reportsIsActive)"
+                           asp-controller="ManagerReports"
+                           asp-action="Index"
+                           aria-current="@(reportsIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#report")"></use>
+                            </svg>
+                            <span>Operational Reports</span>
+                        </a>
+
+                        <a class="sidebar-link @ActiveLinkClass(managerFeedbackIsActive)"
+                           asp-controller="ManagerOperations"
+                           asp-action="Feedback"
+                           aria-current="@(managerFeedbackIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#feedback")"></use>
+                            </svg>
+                            <span>Customer Feedback</span>
+                        </a>
+                    }
+
+                    @* Render this section only when the current model or workflow state satisfies the condition. *@
+                    @if (isAdmin)
+                    {
+                        var adminBookingsIsActive = IsRouteActive("AdminBookings");
+                        var centresIsActive = IsRouteActive("AdminServiceCentres");
+                        var catalogueIsActive = IsRouteActive("AdminServiceCatalogue");
+                        var inventoryIsActive = IsRouteActive("AdminInventory");
+                        var usersIsActive = IsRouteActive("AdminUsers");
+                        var paymentsIsActive = IsRouteActive("AdminInvoicePayments");
+
+                        <p class="sidebar-label">ADMINISTRATION</p>
+
+                        <a class="sidebar-link @ActiveLinkClass(adminBookingsIsActive)"
+                           asp-controller="AdminBookings"
+                           asp-action="Index"
+                           aria-current="@(adminBookingsIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#admin-bookings")"></use>
+                            </svg>
+                            <span>Booking Management</span>
+                        </a>
+
+                        <a class="sidebar-link @ActiveLinkClass(centresIsActive)"
+                           asp-controller="AdminServiceCentres"
+                           asp-action="Index"
+                           aria-current="@(centresIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#service-centre")"></use>
+                            </svg>
+                            <span>Service Centres</span>
+                        </a>
+
+                        <a class="sidebar-link @ActiveLinkClass(catalogueIsActive)"
+                           asp-controller="AdminServiceCatalogue"
+                           asp-action="Index"
+                           aria-current="@(catalogueIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#catalogue")"></use>
+                            </svg>
+                            <span>Service Catalogue</span>
+                        </a>
+
+                        <a class="sidebar-link @ActiveLinkClass(inventoryIsActive)"
+                           asp-controller="AdminInventory"
+                           asp-action="Index"
+                           aria-current="@(inventoryIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#inventory")"></use>
+                            </svg>
+                            <span>Inventory</span>
+                        </a>
+
+                        <a class="sidebar-link @ActiveLinkClass(usersIsActive)"
+                           asp-controller="AdminUsers"
+                           asp-action="Index"
+                           aria-current="@(usersIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#users")"></use>
+                            </svg>
+                            <span>User Management</span>
+                        </a>
+
+                        <a class="sidebar-link @ActiveLinkClass(paymentsIsActive)"
+                           asp-controller="AdminInvoicePayments"
+                           asp-action="Index"
+                           aria-current="@(paymentsIsActive ? "page" : null)">
+                            <svg class="sidebar-link-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                                <use href="@Url.Content("~/icons/autocare-ui-icons.svg#payment")"></use>
+                            </svg>
+                            <span>Invoices &amp; Payments</span>
+                        </a>
+                    }
+                </nav>
+
+                <div class="sidebar-footer">
+                    <span class="sidebar-footer-dot" aria-hidden="true"></span>
+                    <span>System online</span>
+                </div>
+            </aside>
+
+            <div class="app-workspace">
+                <header class="app-topbar">
+                    <button class="sidebar-toggle d-xl-none"
+                            type="button"
+                            data-sidebar-toggle
+                            aria-controls="appSidebar"
+                            aria-expanded="false">
+                        <svg class="sidebar-toggle-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                            <use href="@Url.Content("~/icons/autocare-ui-icons.svg#menu")"></use>
+                        </svg>
+                        <span>Menu</span>
+                    </button>
+
+                    <div class="topbar-title">
+                        <span>AutoCare Workspace</span>
+                        <strong>@pageTitle</strong>
+                    </div>
+
+                    <div class="topbar-account">
+                        <partial name="_LoginPartial" />
+                    </div>
+                </header>
+
+                <main id="main-content" class="app-main" tabindex="-1">
+                    @RenderBody()
+                </main>
+            </div>
+        </div>
+    }
+
+    @* Provide client-side behavior that supports this page without replacing server-side validation. *@
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    @* Provide client-side behavior that supports this page without replacing server-side validation. *@
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @* Provide client-side behavior that supports this page without replacing server-side validation. *@
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

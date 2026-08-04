@@ -1,0 +1,127 @@
+@*
+    Page purpose:
+    Collects a new requested appointment for the customer repair recommendations workflow.
+
+    Developer guidance:
+    The MVC controller supplies the page model, and this view uses Razor, Tag Helpers, validation messages, and anti-forgery protection to render or submit the workflow.
+
+    Model contract:
+    AutoCare.ViewModels.Bookings.CreateCustomerRescheduleRequestViewModel
+
+    Keep business rules and database access in controllers and services; this file should
+    remain focused on presentation, form binding, client-side behavior, and navigation.
+*@
+
+@model AutoCare.ViewModels.Bookings.CreateCustomerRescheduleRequestViewModel
+
+@* Prepare the page title and derived display values before rendering the HTML below. *@
+@{
+    ViewData["Title"] = "Request Reschedule";
+    // Prepare the minimum appointment value used by later page sections.
+    var minimumAppointment = DateTimeOffset.UtcNow
+        .AddMinutes(30)
+        .ToAutoCareLocalDateTime()
+        .ToString("yyyy-MM-ddTHH:mm");
+
+    // Prepare the has pending request value used by later page sections.
+    var hasPendingRequest =
+        Model.PendingRescheduleAppointmentAt.HasValue;
+}
+
+@* Begin the main page content rendered inside the shared AutoCare layout. *@
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h2 mb-1">
+                        @(hasPendingRequest
+                            ? "Update Booking Reschedule"
+                            : "Request Booking Reschedule")
+                    </h1>
+                    <p class="text-muted mb-0">
+                        @Model.BookingReference · @Model.VehicleRegistrationNumber
+                    </p>
+                </div>
+
+                <a asp-action="Details"
+                   asp-route-bookingId="@Model.BookingId"
+                   class="btn btn-outline-secondary">
+                    Back
+                </a>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="alert alert-light border mb-3">
+                    <strong>Current Appointment:</strong>
+                    @(Model.CurrentAppointmentAt.ToAutoCareTime().ToString("dddd, dd MMMM yyyy · hh:mm tt"))
+                    <div class="small text-muted mt-1">
+                        This remains the booking time until an administrator confirms a change.
+                    </div>
+                </div>
+
+                @* Render this section only when the current model or workflow state satisfies the condition. *@
+                @if (hasPendingRequest)
+                {
+                    <div class="alert alert-warning border">
+                        <strong>Current Pending Reschedule:</strong>
+                        @(Model.PendingRescheduleAppointmentAt!.Value.ToAutoCareTime().ToString("dddd, dd MMMM yyyy · hh:mm tt"))
+                        <div class="small mt-1">
+                            Submitting this form replaces the pending request with your latest selected appointment time.
+                        </div>
+                    </div>
+                }
+
+                @* Submit the reschedule operation using model binding and anti-forgery protection. *@
+                <form asp-action="Reschedule" method="post">
+                    <input asp-for="BookingId" type="hidden" />
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="RequestedAppointmentAt"
+                               class="form-label"></label>
+                        <input asp-for="RequestedAppointmentAt"
+                               type="datetime-local"
+                               asp-format="{0:yyyy-MM-ddTHH:mm}"
+                               min="@minimumAppointment"
+                               class="form-control" />
+                        <span asp-validation-for="RequestedAppointmentAt"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="CustomerReason"
+                               class="form-label"></label>
+                        <textarea asp-for="CustomerReason"
+                                  class="form-control"
+                                  rows="4"
+                                  placeholder="Optional: explain why another appointment time is needed."></textarea>
+                        <span asp-validation-for="CustomerReason"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-primary">
+                            @(hasPendingRequest
+                                ? "Update Pending Request"
+                                : "Submit Reschedule Request")
+                        </button>
+
+                        <a asp-action="Details"
+                           asp-route-bookingId="@Model.BookingId"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Load page-specific validation or JavaScript after the shared layout scripts. *@
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
